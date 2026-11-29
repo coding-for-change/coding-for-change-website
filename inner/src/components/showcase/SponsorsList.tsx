@@ -32,7 +32,7 @@ const FORMAT_PHOTOS: Record<string, string> = {
  * logo changed there changes here; a host without one is set as its name.
  */
 /** The companies we have run events with, for the moving band under the head. */
-const EVENT_PARTNERS = ['McKinsey QuantumBlack', 'QuantCo', 'CHECK24', 'Lio', 'BEO', 'Project A', 'Picus Capital'];
+const EVENT_PARTNERS = ['CHECK24', 'Lio', 'BEO', 'Project A', 'Picus Capital'];
 
 /** Logos we ship for hosts the CMS has none for (public/images/logos). */
 const LOCAL_LOGOS: Record<string, string> = {
@@ -43,8 +43,8 @@ const LOCAL_LOGOS: Record<string, string> = {
 const HEAD_PHOTO = '/images/hero/hackathon-laptops.webp';
 
 const FORMAT_HOSTS: Record<string, string[]> = {
-    company: ['McKinsey QuantumBlack', 'Project A', 'QuantCo', 'Lio'],
-    community: ['CHECK24', 'BEO', 'QuantCo', 'Lio'],
+    company: ['Project A', 'Lio'],
+    community: ['CHECK24', 'BEO', 'Lio'],
     hackathon: ['Picus Capital'],
 };
 /** How many hosts a format card shows as logos before "+N more". */
