@@ -1,0 +1,408 @@
+'use client';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { mediaUrl } from '../../api';
+import type { CmsEvent, CmsForm as CmsFormDoc } from '../../api/types';
+import { useLanguage } from '../../contexts/LanguageContext';
+import CmsForm from '../forms/CmsForm';
+import {
+    CATEGORY,
+    fill,
+    formatDay,
+    galleryOf,
+    isPast as isPastEvent,
+    mediaOf,
+    recapPhotos,
+    registrationOf,
+    whenParts,
+    type RecapPhoto,
+} from '../../lib/events';
+import { Rich, providerName, statusLines, statusOf } from './eventCopy';
+import './landing.css';
+import './events.css';
+
+export interface EventPageProps {
+    event: CmsEvent;
+    /** All events, for the photos of past ones. */
+    events?: CmsEvent[] | null;
+    serverNow?: number;
+}
+
+/**
+ * One event's page, /events/<slug>, built from the events template:
+ *
+ * 1. the head: kind, title, lead and the registration card on the left, a
+ *    square picture on the right (a poster, a logo on a card, or a photo),
+ *    and the key facts under both;
+ * 2. "What to expect": the evening and who it suits, next to the program;
+ * 3. the registration form, when people register on our platform (an
+ *    external link – Luma, Google Forms – is just the button in the head);
+ * 4. "It's going to be awesome": photos of past events, when switched on.
+ *
+ * Once the event took place the head says so, the form goes, and the page
+ * shows the event's own photos instead.
+ */
+const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) => {
+    const { t, locale } = useLanguage();
+    const te = t.events;
+    const [now, setNow] = useState(() => serverNow ?? Date.now());
+    useEffect(() => {
+        setNow(Date.now());
+    }, []);
+
+    const past = isPastEvent(ev, now);
+    const reg = registrationOf(ev, now);
+    const status = statusOf(reg, te);
+    const lines = statusLines(ev, reg, now, locale, te, true);
+    const category = te.categories[CATEGORY[ev.type]];
+    const day = ev.type === 'hackathon';
+    const form = ev.form && typeof ev.form === 'object' ? (ev.form as CmsFormDoc) : null;
+    const showForm = reg.onPage && reg.state === 'open';
+
+    // The button in the head and again under the photos.
+    const action: { label: string; href: string; external: boolean } | null =
+        reg.state !== 'open'
+            ? null
+            : reg.url
+              ? { label: ev.link?.label || te.register[ev.provider ?? 'other'], href: reg.url, external: true }
+              : showForm
+                ? {
+                      label: reg.wording === 'select' ? te.cta.applyNow : te.cta.signupNow,
+                      href: '#register',
+                      external: false,
+                  }
+                : null;
+
+    const photos: RecapPhoto[] = useMemo(
+        () => (past ? galleryOf(ev, locale) : ev.recap ? recapPhotos(events ?? [], now, locale, ev.id) : []),
+        [past, ev, events, now, locale]
+    );
+
+    const evenings =
+        ev.type === 'series' && ev.sessions
+            ? ev.sessions === 1
+                ? te.evening
+                : fill(te.evenings, { n: ev.sessions })
+            : '';
+    const kicker = [category, ev.context || evenings].filter(Boolean).join(' · ');
+    const image = mediaOf(ev.image);
+    const kind = ev.imageKind ?? 'photo';
+    const provider = providerName(ev, te);
+    const who = [
+        te.audienceFact[ev.audience],
+        ev.spots ? fill(te.spots, { n: ev.spots }) : provider ? fill(te.via, { provider }) : '',
+    ]
+        .filter(Boolean)
+        .join(', ');
+    const when = whenParts(ev, locale);
+    const facts: { label: string; value: React.ReactNode }[] = [
+        {
+            label: te.facts.when,
+            // A line may break before the time, never inside "10:00–20:00".
+            value: when.time ? (
+                <>
+                    {when.date}, <span className="ev-nowrap">{when.time}</span>
+                </>
+            ) : (
+                when.date
+            ),
+        },
+        { label: te.facts.where, value: ev.location },
+        { label: te.facts.format, value: ev.format ?? '' },
+        { label: te.facts.who, value: who },
+    ].filter((f) => f.value);
+    const goodFit = (ev.goodFit ?? []).map((g) => g.text?.trim()).filter(Boolean) as string[];
+    const program = (ev.program ?? []).filter((p) => p.time?.trim() || p.item?.trim());
+    const nextSteps = (ev.nextSteps ?? []).filter((s) => s.when?.trim() || s.text?.trim());
+    const hasExpect = Boolean(ev.about?.trim()) || goodFit.length > 0 || program.length > 0;
+
+    const actionButton = (className: string, arrow: string) =>
+        action &&
+        (action.external ? (
+            <a className={className} href={action.href} target="_blank" rel="noopener noreferrer">
+                {action.label}
+            </a>
+        ) : (
+            <a className={className} href={action.href}>
+                {action.label} {arrow}
+            </a>
+        ));
+
+    const picture = image && (
+        <>
+            {kind === 'logo' ? (
+                <div className="ev-pic ev-pic--logo">
+                    <span className="ev-pic__type">{category}</span>
+                    <img src={mediaUrl(image, 'card') ?? undefined} alt={image.alt || ''} />
+                    <span className="ev-pic__foot">
+                        <span>{[when.date, when.time].filter(Boolean).join(' · ')}</span>
+                        <span className="ev-mark" aria-hidden="true" />
+                    </span>
+                </div>
+            ) : (
+                <figure className={`ev-pic ev-pic--${kind}`}>
+                    <img
+                        src={mediaUrl(image, 'large') ?? undefined}
+                        alt={image.alt || ''}
+                        style={
+                            image.focalX == null
+                                ? undefined
+                                : { objectPosition: `${image.focalX}% ${image.focalY ?? 50}%` }
+                        }
+                    />
+                    {kind === 'photo' && ev.imageCaption && <figcaption>{ev.imageCaption}</figcaption>}
+                </figure>
+            )}
+        </>
+    );
+
+    return (
+        <div className={`lp ev ev-page${past ? ' ev-page--past' : ''}`}>
+            <header className="ev-wrap ev-head">
+                <Link className="ev-back" href="/events">
+                    {te.back}
+                </Link>
+                <div className={`ev-head__grid${picture ? '' : ' ev-head__grid--text'}`}>
+                    <div className="ev-head__text">
+                        <div className="ev-head__intro">
+                            <p className="ev-head__kicker">{kicker}</p>
+                            <h1 className="ev-head__title">{ev.title}</h1>
+                            {ev.tagline && <p className="ev-head__tagline">{ev.tagline}</p>}
+                            <p className="ev-head__lead">{ev.description}</p>
+                        </div>
+                        {past ? (
+                            <div className="ev-regcard">
+                                <p className="ev-status">
+                                    <span className="ev-dot ev-dot--closed" aria-hidden="true" />
+                                    {fill(te.tookPlace, { date: when.date })}
+                                </p>
+                            </div>
+                        ) : (
+                            status && (
+                                <div className="ev-regcard">
+                                    <div className="ev-regcard__row">
+                                        <p className="ev-status">
+                                            <span className={`ev-dot ev-dot--${status.tone}`} aria-hidden="true" />
+                                            {status.label}
+                                        </p>
+                                        {actionButton('ev-btn ev-btn--primary ev-btn--big', '↓')}
+                                    </div>
+                                    {lines.length > 0 && (
+                                        <p className="ev-regcard__lines">
+                                            {lines.map((line) => (
+                                                <span key={line}>
+                                                    <Rich text={line} />
+                                                </span>
+                                            ))}
+                                        </p>
+                                    )}
+                                </div>
+                            )
+                        )}
+                    </div>
+                    {picture}
+                </div>
+                {facts.length > 0 && (
+                    <dl className="ev-facts" style={{ '--ev-facts': facts.length } as React.CSSProperties}>
+                        {facts.map((f) => (
+                            <div key={f.label} className="ev-facts__item">
+                                <dt>{f.label}</dt>
+                                <dd>{f.value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
+            </header>
+
+            {hasExpect && (
+                <section className="ev-wrap ev-expect" aria-labelledby="ev-expect">
+                    <p className="lp-kicker">{day ? te.expectKicker.day : te.expectKicker.evening}</p>
+                    <h2 id="ev-expect" className="lp-h2 ev-h2">
+                        {te.expectTitle}
+                    </h2>
+                    <div className="ev-expect__grid">
+                        {(ev.about?.trim() || goodFit.length > 0) && (
+                            <div className="ev-expect__col">
+                                <h3 className="ev-h3">{day ? te.theDay : te.theEvening}</h3>
+                                {ev.about?.trim() && <p className="ev-expect__about">{ev.about}</p>}
+                                {goodFit.length > 0 && (
+                                    <>
+                                        <p className="ev-expect__fit">{te.goodFit}</p>
+                                        <ul className="ev-checks">
+                                            {goodFit.map((text) => (
+                                                <li key={text}>
+                                                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
+                                                        <path d="M20 6L9 17l-5-5" />
+                                                    </svg>
+                                                    <span>{text}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                        {program.length > 0 && (
+                            <div className="ev-expect__col">
+                                <h3 className="ev-h3">{te.program}</h3>
+                                <ol className="ev-program">
+                                    {program.map((p, i) => (
+                                        <li key={p.id ?? i}>
+                                            <span className="ev-program__time">{p.time}</span>
+                                            <span>{p.item}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+                        )}
+                    </div>
+                </section>
+            )}
+
+            {showForm && (
+                <section id="register" className="ev-register" aria-labelledby="ev-register">
+                    <div className={`ev-register__box${nextSteps.length ? '' : ' ev-register__box--solo'}`}>
+                        <div className="ev-register__main">
+                            <p className="lp-kicker">{te.registerKicker}</p>
+                            <h2 id="ev-register" className="lp-h2 ev-h2">
+                                {reg.wording === 'select' ? te.registerSelect : te.registerSignup}
+                            </h2>
+                            {form ? (
+                                <CmsForm form={form} className="ev-form" />
+                            ) : (
+                                <p className="ev-register__error">{te.formUnavailable}</p>
+                            )}
+                        </div>
+                        {nextSteps.length > 0 && (
+                            <aside className="ev-next" aria-labelledby="ev-next">
+                                <h3 id="ev-next" className="ev-next__title">
+                                    {te.nextSteps}
+                                </h3>
+                                <ol className="ev-next__steps">
+                                    {nextSteps.map((s, i) => (
+                                        <li key={s.id ?? i}>
+                                            <span className="ev-next__dot" aria-hidden="true" />
+                                            <span className="ev-next__text">
+                                                <b>{s.when}</b>
+                                                <span>{s.text}</span>
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </aside>
+                        )}
+                    </div>
+                </section>
+            )}
+
+            {photos.length > 0 ? (
+                <PhotoSlider
+                    photos={photos}
+                    kicker={past ? te.photosKicker : te.recapKicker}
+                    title={past ? te.photosTitle : te.recapTitle}
+                    lead={past ? null : te.recapLead}
+                    labels={{ region: te.photosRegion, prev: te.prevPhotos, next: te.nextPhotos }}
+                    footer={
+                        <>
+                            <Link className="ev-photos__all" href="/events#past">
+                                {te.allPast}
+                            </Link>
+                            {!past && action && (
+                                <span className="ev-photos__cta">
+                                    {action.external || !reg.deadline ? null : (
+                                        <span>
+                                            <Rich
+                                                text={fill(
+                                                    reg.wording === 'select' ? te.applyUntil : te.signupUntil,
+                                                    { date: formatDay(reg.deadline, locale) }
+                                                )}
+                                            />
+                                        </span>
+                                    )}
+                                    {actionButton('ev-btn ev-btn--primary', '↑')}
+                                </span>
+                            )}
+                        </>
+                    }
+                />
+            ) : (
+                <div className="ev-end" aria-hidden="true" />
+            )}
+        </div>
+    );
+};
+
+interface PhotoSliderProps {
+    photos: RecapPhoto[];
+    kicker: string;
+    title: string;
+    lead: string | null;
+    labels: { region: string; prev: string; next: string };
+    footer: React.ReactNode;
+}
+
+/** A row of photos to swipe or scroll, with arrows on wider screens. */
+const PhotoSlider: React.FC<PhotoSliderProps> = ({ photos, kicker, title, lead, labels, footer }) => {
+    const track = useRef<HTMLDivElement>(null);
+    const step = (dir: 1 | -1) => {
+        const el = track.current;
+        const card = el?.querySelector('figure');
+        if (!el || !card) return;
+        el.scrollBy({ left: dir * (card.getBoundingClientRect().width + 16), behavior: 'smooth' });
+    };
+    return (
+        <section className="ev-photos" aria-labelledby="ev-photos">
+            <div className="ev-wrap ev-photos__head">
+                <div>
+                    <p className="lp-kicker">{kicker}</p>
+                    <h2 id="ev-photos" className="lp-h2 ev-h2">
+                        {title}
+                    </h2>
+                    {lead && <p className="ev-photos__lead">{lead}</p>}
+                </div>
+                {photos.length > 2 && (
+                    <div className="ev-photos__arrows">
+                        <button type="button" className="ev-arrow" aria-label={labels.prev} onClick={() => step(-1)}>
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+                                <path d="M15 18l-6-6 6-6" />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            className="ev-arrow ev-arrow--next"
+                            aria-label={labels.next}
+                            onClick={() => step(1)}
+                        >
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+                                <path d="M9 18l6-6-6-6" />
+                            </svg>
+                        </button>
+                    </div>
+                )}
+            </div>
+            <div className="ev-photos__track" ref={track} role="region" aria-label={labels.region} tabIndex={0}>
+                {photos.map((p) => (
+                    <figure key={p.key} className="ev-photo">
+                        <img
+                            src={mediaUrl(p.image, 'card') ?? undefined}
+                            alt={p.image.alt || p.caption}
+                            loading="lazy"
+                            style={
+                                p.image.focalX == null
+                                    ? undefined
+                                    : { objectPosition: `${p.image.focalX}% ${p.image.focalY ?? 50}%` }
+                            }
+                        />
+                        <figcaption>
+                            <span className="ev-photo__caption">{p.caption}</span>
+                            <span className="ev-photo__when">{p.when}</span>
+                        </figcaption>
+                    </figure>
+                ))}
+            </div>
+            <div className="ev-wrap ev-photos__foot">{footer}</div>
+        </section>
+    );
+};
+
+export default EventPage;

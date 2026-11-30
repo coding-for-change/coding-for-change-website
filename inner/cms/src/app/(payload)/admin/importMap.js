@@ -1,6 +1,7 @@
 import { MailingLink as MailingLink_9f177a814c53f7d385efbe6295ef59e5 } from '../../../components/waitlist/MailingLink'
 import { EveningField as EveningField_fc0d9d7a45e2576f3ace2b0766116921 } from '../../../components/share/EveningField'
 import { ShareLinkUrl as ShareLinkUrl_58d533d194b2b81771b45519e831bbb0 } from '../../../components/share/ShareLinkUrl'
+import { EventTypeDefaults as EventTypeDefaults_a2d1d6a55357e3af1849ce452da2da7a } from '../../../components/events/EventTypeDefaults'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -39,6 +40,7 @@ export const importMap = {
   "/components/waitlist/MailingLink#MailingLink": MailingLink_9f177a814c53f7d385efbe6295ef59e5,
   "/components/share/EveningField#EveningField": EveningField_fc0d9d7a45e2576f3ace2b0766116921,
   "/components/share/ShareLinkUrl#ShareLinkUrl": ShareLinkUrl_58d533d194b2b81771b45519e831bbb0,
+  "/components/events/EventTypeDefaults#EventTypeDefaults": EventTypeDefaults_a2d1d6a55357e3af1849ce452da2da7a,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,

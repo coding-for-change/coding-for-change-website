@@ -61,16 +61,54 @@ export interface CmsTeamMember {
 }
 
 /** GET /api/events */
+/**
+ * GET /api/events – one event of /events and its page /events/<slug>
+ * (inner/cms/src/collections/Events.ts). Dates are ISO strings; whether it is
+ * upcoming or past follows from them (lib/events.ts).
+ */
 export interface CmsEvent {
     id: number;
+    slug: string;
     title: string;
-    date: string;
-    time: string;
+    type: 'company-evening' | 'talk' | 'hackathon' | 'community' | 'series';
+    /** Shown after the type: "hosted by Manex AI", "Changemaker Chats". */
+    context?: string | null;
+    startsAt: string;
+    endsAt?: string | null;
+    /** Instead of the date while it is not fixed, e.g. "Spring 2027". */
+    dateText?: string | null;
+    /** Evenings of a series. */
+    sessions?: number | null;
     location: string;
+    audience: 'everyone' | 'students' | 'members';
+    spots?: number | null;
+    /** One line on /events; falls back to `description`. */
+    summary?: string | null;
+    /** The page's lead. */
     description: string;
-    type: 'Hackathon' | 'Workshop' | 'Info-session' | 'Social';
-    isUpcoming: boolean;
-    link?: { label?: string; url?: string };
+    /** A mono line under the title, e.g. a speaker's background. */
+    tagline?: string | null;
+    format?: string | null;
+    image?: CmsMedia | number | null;
+    imageKind?: 'poster' | 'logo' | 'photo' | null;
+    imageCaption?: string | null;
+    about?: string | null;
+    goodFit?: { text?: string | null; id?: string | null }[] | null;
+    program?: { time: string; item?: string | null; id?: string | null }[] | null;
+    recap?: boolean | null;
+    customDesign?: boolean | null;
+    customPage?: string | null;
+    registrationMode: 'platform' | 'external';
+    form?: CmsForm | number | null;
+    provider?: 'luma' | 'google-forms' | 'other' | null;
+    link?: { url?: string | null; label?: string | null } | null;
+    opensAt?: string | null;
+    deadline?: string | null;
+    responseBy?: string | null;
+    nextSteps?: { when?: string | null; text?: string | null; id?: string | null }[] | null;
+    gallery?: { image: CmsMedia | number; caption?: string | null; id?: string | null }[] | null;
+    logos?: (CmsMedia | number)[] | null;
+    updatedAt?: string;
 }
 
 /** GET /api/projects */

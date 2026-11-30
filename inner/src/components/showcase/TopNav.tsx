@@ -6,6 +6,7 @@ import Enter3DButton from '../general/Enter3DButton';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useSiteConfig, useHomepageMode } from '../../api';
 import useNow from '../../hooks/useNow';
+import { useSiteFlags } from '../../api/SiteFlagsContext';
 import {
     applicationsOpen,
     applicationStatus,
@@ -96,11 +97,14 @@ const TopNav: React.FC = () => {
     const sectionLinks: { id: string; label: string }[] = [];
 
     // Contact sits in the footer, Join is the button on the right, and an
-    // event like the TechTour is announced in the homepage hero.
+    // event like the TechTour is announced in the homepage hero. Events shows
+    // once the CMS has any, upcoming or past.
+    const { eventsListed } = useSiteFlags();
     const pageLinks: { to: string; label: string }[] = [
         { to: '/projects', label: t.nav.projects },
         { to: '/ngos', label: t.nav.ngos },
         { to: '/partners', label: t.nav.partners },
+        ...(eventsListed ? [{ to: '/events', label: t.nav.events }] : []),
         { to: '/team', label: t.nav.team },
     ];
 

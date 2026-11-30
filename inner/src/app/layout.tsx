@@ -14,7 +14,7 @@ import '../components/mobile/mobile.css';
 import Providers from './providers';
 import InputRelay from './InputRelay';
 import GoogleTag from '@/components/general/GoogleTag';
-import { fetchGlobal } from '@/lib/cms';
+import { fetchCollection, fetchGlobal } from '@/lib/cms';
 import { techTourListed } from '@/lib/techTour';
 import { getServerLocale } from '@/lib/locale';
 import type { CmsSiteConfig, CmsTechTour } from '@/api/types';
@@ -113,9 +113,11 @@ export default async function RootLayout({
     children: React.ReactNode;
 }) {
     const locale = await getServerLocale();
-    const [siteConfig, techTour] = await Promise.all([
+    const [siteConfig, techTour, anyEvent] = await Promise.all([
         fetchGlobal<CmsSiteConfig>('site-config', locale),
         fetchGlobal<CmsTechTour>('tech-tour', locale),
+        // One is enough to know whether /events has anything to show.
+        fetchCollection<{ id: number }>('events', locale, { limit: '1', depth: '0' }),
     ]);
 
     return (
@@ -202,6 +204,7 @@ export default async function RootLayout({
                     initialConfig={siteConfig}
                     flags={{
                         techTourListed: techTourListed(techTour),
+                        eventsListed: anyEvent.length > 0,
                         serverNow: Date.now(),
                     }}
                 >

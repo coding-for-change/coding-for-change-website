@@ -1,5 +1,5 @@
 import 'server-only';
-import type { CmsBlogPost, CmsProject, MemberOnboardingView, TechTourManageView } from '@/api/types';
+import type { CmsBlogPost, CmsEvent, CmsProject, MemberOnboardingView, TechTourManageView } from '@/api/types';
 
 // Server-side CMS fetching. Unlike the browser client (`@/api/client`, which
 // hits the relative `/api` proxied by the outer Express server), server
@@ -63,6 +63,27 @@ export async function fetchProjectBySlug(
 ): Promise<CmsProject | null> {
     const data = await getJson<PaginatedResponse<CmsProject>>(
         buildUrl('projects', {
+            locale,
+            depth: '2',
+            limit: '1',
+            'where[slug][equals]': slug,
+        })
+    );
+    return data?.docs?.[0] ?? null;
+}
+
+/**
+ * Every event, soonest first, with its pictures (depth=1): /events, and the
+ * photos of past events on an event page.
+ */
+export async function fetchEvents(locale = 'en'): Promise<CmsEvent[]> {
+    return fetchCollection<CmsEvent>('events', locale, { depth: '1', sort: 'startsAt' });
+}
+
+/** One event by its address (depth=2: its registration form comes with the forms it links). */
+export async function fetchEventBySlug(slug: string, locale = 'en'): Promise<CmsEvent | null> {
+    const data = await getJson<PaginatedResponse<CmsEvent>>(
+        buildUrl('events', {
             locale,
             depth: '2',
             limit: '1',

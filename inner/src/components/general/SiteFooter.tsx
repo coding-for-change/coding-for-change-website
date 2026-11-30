@@ -57,7 +57,7 @@ const PAPER = {
 const SiteFooter: React.FC = () => {
     const siteConfig = useSiteConfig();
     const { t } = useLanguage();
-    const { techTourListed } = useSiteFlags();
+    const { techTourListed, eventsListed } = useSiteFlags();
     const tone = useChromeTone();
     const isMobile = useIsMobile();
     /** A style from `styles`, with the page tone's override folded in if it has one. */
@@ -74,6 +74,7 @@ const SiteFooter: React.FC = () => {
         { to: '/partners', label: f.partners },
         { to: '/ngos', label: f.ngos },
         { to: '/join', label: f.join },
+        ...(eventsListed ? [{ to: '/events', label: f.events }] : []),
         ...(techTourListed ? [{ to: '/techtour', label: f.techtour }] : []),
     ];
 
