@@ -74,7 +74,7 @@ export interface Translations {
         partnersFigures: { value: string; label: string }[];
         partnersUniLabel: string; partnersDegreeLabel: string;
         /** Names for the shares in lib/memberStats.ts. */
-        partnersUnis: Record<'tum' | 'lmu' | 'hm', string>;
+        partnersUnis: Record<'tum' | 'lmu' | 'other', string>;
         partnersDegrees: Record<'cs' | 'is' | 'business', string>;
         partnersTeamCta: string;
         contactAsideTitle: string;
@@ -548,12 +548,12 @@ const en: Translations = {
         partnersTalentLabel: '~/talent',
         partnersTalentTitle: 'Who builds with us.',
         partnersFigures: [
-            { value: '85%', label: 'STEM degrees' },
+            { value: '80%', label: 'STEM degrees' },
             { value: '10+', label: 'events organised' },
         ],
         partnersUniLabel: 'University',
         partnersDegreeLabel: 'Degree',
-        partnersUnis: { tum: 'TUM', lmu: 'LMU', hm: 'HM' },
+        partnersUnis: { tum: 'TUM', lmu: 'LMU', other: 'Other' },
         partnersDegrees: { cs: 'Computer science', is: 'Information systems', business: 'Business & other' },
         partnersTeamCta: 'Meet the team',
         contactAsideTitle: 'Other ways to reach us',
@@ -1249,12 +1249,12 @@ const de: Translations = {
         partnersTalentLabel: '~/talente',
         partnersTalentTitle: 'Wer bei uns baut.',
         partnersFigures: [
-            { value: '85 %', label: 'MINT-Studiengänge' },
+            { value: '80 %', label: 'MINT-Studiengänge' },
             { value: '10+', label: 'organisierte Events' },
         ],
         partnersUniLabel: 'Hochschule',
         partnersDegreeLabel: 'Studiengang',
-        partnersUnis: { tum: 'TUM', lmu: 'LMU', hm: 'HM' },
+        partnersUnis: { tum: 'TUM', lmu: 'LMU', other: 'Andere' },
         partnersDegrees: { cs: 'Informatik', is: 'Wirtschaftsinformatik', business: 'BWL & andere' },
         partnersTeamCta: 'Das Team ansehen',
         contactAsideTitle: 'Weitere Wege zu uns',
