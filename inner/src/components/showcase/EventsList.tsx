@@ -224,55 +224,63 @@ const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
                         </figure>
                     </header>
 
-                    <section className="ev-block" aria-labelledby="ev-coming">
-                        <div className="ev-block__head">
-                            <h2 id="ev-coming" className="lp-h2 ev-h2">
-                                {te.upcoming}
-                            </h2>
-                            {upcoming.length > 0 && (
-                                <div className="ev-filters" role="group" aria-label={te.filterLabel}>
-                                    <span className="ev-filters__chips">
-                                        {EVENT_FILTERS.map((f) => (
-                                            <button
-                                                key={f}
-                                                type="button"
-                                                className="ev-chip"
-                                                aria-pressed={filter === f}
-                                                onClick={() => setFilter(f)}
-                                            >
-                                                {te.filters[f]}
-                                            </button>
-                                        ))}
-                                    </span>
-                                    <span className="ev-filters__rule" aria-hidden="true" />
-                                    <label className="ev-check">
-                                        <input
-                                            type="checkbox"
-                                            checked={openOnly}
-                                            onChange={(e) => setOpenOnly(e.target.checked)}
-                                        />
-                                        {te.openOnly}
-                                    </label>
-                                </div>
-                            )}
-                        </div>
-                        {upcoming.length === 0 ? (
-                            <div className="ev-empty">
-                                <h3 className="ev-empty__title">{te.emptyTitle}</h3>
-                                <p className="ev-empty__text">{te.emptyText}</p>
-                                <Link className="ev-btn" href="/contact">
-                                    {te.emptyCta} →
-                                </Link>
+                    {/* While nothing is coming up, the page goes straight to what
+                        took place; only a page without any events says so. */}
+                    {(upcoming.length > 0 || past.length === 0) && (
+                        <section className="ev-block" aria-labelledby="ev-coming">
+                            <div className="ev-block__head">
+                                <h2 id="ev-coming" className="lp-h2 ev-h2">
+                                    {te.upcoming}
+                                </h2>
+                                {upcoming.length > 0 && (
+                                    <div className="ev-filters" role="group" aria-label={te.filterLabel}>
+                                        <span className="ev-filters__chips">
+                                            {EVENT_FILTERS.map((f) => (
+                                                <button
+                                                    key={f}
+                                                    type="button"
+                                                    className="ev-chip"
+                                                    aria-pressed={filter === f}
+                                                    onClick={() => setFilter(f)}
+                                                >
+                                                    {te.filters[f]}
+                                                </button>
+                                            ))}
+                                        </span>
+                                        <span className="ev-filters__rule" aria-hidden="true" />
+                                        <label className="ev-check">
+                                            <input
+                                                type="checkbox"
+                                                checked={openOnly}
+                                                onChange={(e) => setOpenOnly(e.target.checked)}
+                                            />
+                                            {te.openOnly}
+                                        </label>
+                                    </div>
+                                )}
                             </div>
-                        ) : shown.length === 0 ? (
-                            <p className="ev-none">{te.noneForFilter}</p>
-                        ) : (
-                            <ol className="ev-timeline">{shown.map((ev, i, list) => row(ev, i, list, false))}</ol>
-                        )}
-                    </section>
+                            {upcoming.length === 0 ? (
+                                <div className="ev-empty">
+                                    <h3 className="ev-empty__title">{te.emptyTitle}</h3>
+                                    <p className="ev-empty__text">{te.emptyText}</p>
+                                    <Link className="ev-btn" href="/contact">
+                                        {te.emptyCta} →
+                                    </Link>
+                                </div>
+                            ) : shown.length === 0 ? (
+                                <p className="ev-none">{te.noneForFilter}</p>
+                            ) : (
+                                <ol className="ev-timeline">{shown.map((ev, i, list) => row(ev, i, list, false))}</ol>
+                            )}
+                        </section>
+                    )}
 
                     {past.length > 0 && (
-                        <section id="past" className="ev-block ev-block--past" aria-labelledby="ev-past">
+                        <section
+                            id="past"
+                            className={`ev-block${upcoming.length > 0 ? ' ev-block--past' : ''}`}
+                            aria-labelledby="ev-past"
+                        >
                             <p className="lp-kicker">{te.pastKicker}</p>
                             <h2 id="ev-past" className="lp-h2 ev-h2">
                                 {te.past}
