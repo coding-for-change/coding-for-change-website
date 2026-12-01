@@ -39,8 +39,10 @@ export interface EventPageProps {
  *    external link – Luma, Google Forms – is just the button in the head);
  * 4. "It's going to be awesome": photos of past events, when switched on.
  *
- * Once the event took place the head says so, the form goes, and the page
- * shows the event's own photos instead.
+ * Once the event took place the head says so and the form goes; the text
+ * stays. The end then says "It was awesome" over photos of other events, or,
+ * for an event with photos of its own (the Tech Tour), "How it went" over
+ * those.
  */
 const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) => {
     const { t, locale } = useLanguage();
@@ -73,9 +75,12 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
                   }
                 : null;
 
+    // The end of the page: once it took place, an event's own photos ("How it
+    // went"); otherwise, when switched on, photos of other events.
+    const own: RecapPhoto[] = useMemo(() => (past ? galleryOf(ev, locale) : []), [past, ev, locale]);
     const photos: RecapPhoto[] = useMemo(
-        () => (past ? galleryOf(ev, locale) : ev.recap ? recapPhotos(events ?? [], now, locale, ev.id) : []),
-        [past, ev, events, now, locale]
+        () => (own.length > 0 ? own : ev.recap ? recapPhotos(events ?? [], now, locale, ev.id) : []),
+        [own, ev, events, now, locale]
     );
 
     const evenings =
@@ -298,9 +303,9 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
             {photos.length > 0 ? (
                 <PhotoSlider
                     photos={photos}
-                    kicker={past ? te.photosKicker : te.recapKicker}
-                    title={past ? te.photosTitle : te.recapTitle}
-                    lead={past ? null : te.recapLead}
+                    kicker={own.length > 0 ? te.photosKicker : te.recapKicker}
+                    title={own.length > 0 ? te.photosTitle : past ? te.recapTitlePast : te.recapTitle}
+                    lead={own.length > 0 ? null : past ? te.recapLeadPast : te.recapLead}
                     labels={{ region: te.photosRegion, prev: te.prevPhotos, next: te.nextPhotos }}
                     footer={
                         <>

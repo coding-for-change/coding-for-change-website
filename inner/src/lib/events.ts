@@ -249,7 +249,27 @@ export interface RecapPhoto {
 }
 
 /**
- * The photos for "It's going to be awesome": from the galleries of past
+ * The photos an event lends to the slider of other events: its gallery, then
+ * its picture when that is a photo (not a poster or a logo), each one once.
+ * So an event needs no gallery to show up there.
+ */
+const photosOf = (ev: CmsEvent): Omit<RecapPhoto, 'when'>[] => {
+    const seen = new Set<number>();
+    const out: Omit<RecapPhoto, 'when'>[] = [];
+    (ev.gallery ?? []).forEach((item, i) => {
+        const image = mediaOf(item.image);
+        if (!image || seen.has(image.id)) return;
+        seen.add(image.id);
+        out.push({ key: `${ev.id}-${item.id ?? i}`, image, caption: item.caption || ev.title });
+    });
+    const picture = ev.imageKind === 'photo' ? mediaOf(ev.image) : null;
+    if (picture && !seen.has(picture.id)) out.push({ key: `${ev.id}-picture`, image: picture, caption: ev.title });
+    return out;
+};
+
+/**
+ * The photos for the slider at the end of an event page ("It's going to be
+ * awesome" before the event, "It was awesome" after it): from other past
  * events, latest event first and taking turns between them, so the slider
  * shows many evenings rather than one.
  */
@@ -260,21 +280,18 @@ export const recapPhotos = (
     exceptId?: number,
     max = 8
 ): RecapPhoto[] => {
-    const sources = splitEvents(events, now).past.filter((ev) => ev.id !== exceptId && ev.gallery?.length);
+    const sources = splitEvents(events, now)
+        .past.filter((ev) => ev.id !== exceptId)
+        .map((ev) => ({ ev, photos: photosOf(ev) }))
+        .filter((source) => source.photos.length > 0);
     const out: RecapPhoto[] = [];
     for (let i = 0; out.length < max; i++) {
         let added = false;
-        for (const ev of sources) {
-            const item = ev.gallery?.[i];
-            const image = mediaOf(item?.image);
-            if (!item || !image) continue;
+        for (const { ev, photos } of sources) {
+            const photo = photos[i];
+            if (!photo) continue;
             added = true;
-            out.push({
-                key: `${ev.id}-${item.id ?? i}`,
-                image,
-                caption: item.caption || ev.title,
-                when: monthYear(ev.startsAt, locale),
-            });
+            out.push({ ...photo, when: monthYear(ev.startsAt, locale) });
             if (out.length >= max) break;
         }
         if (!added) break;

@@ -7,9 +7,10 @@
  *
  * - registration: our platform (a form on the event page) or an external link
  *   (Luma, Google Forms, …), whose button leads straight there.
- * - recap: the "It's going to be awesome" slider with photos of past events.
- *   Off for hackathons, which are mostly internal, and for events with their
- *   own design.
+ * - recap: the slider with photos of other events at the end of the page
+ *   ("It's going to be awesome", after the event "It was awesome"). Off for
+ *   hackathons, which are mostly internal, and for events with their own
+ *   design.
  */
 
 export const EVENT_TYPES = ['company-evening', 'talk', 'hackathon', 'community', 'series'] as const;
