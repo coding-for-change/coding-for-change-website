@@ -606,7 +606,9 @@
     letter-spacing: -0.04em;
     text-wrap: balance;
     overflow-wrap: break-word;
-    hyphens: auto;
+    /* No hyphenation: at this size it split "tourna-ment". A word too long
+       for the column still breaks (overflow-wrap). */
+    hyphens: manual;
 }
 .ev .ev-head__tagline {
     margin: 0;
