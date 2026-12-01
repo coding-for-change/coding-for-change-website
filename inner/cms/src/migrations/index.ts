@@ -60,6 +60,7 @@ import * as migration_20261115_111519_account_mails from './20261115_111519_acco
 import * as migration_20261120_142841_redesign_homepage_quotes from './20261120_142841_redesign_homepage_quotes';
 import * as migration_20261121_211500_team_departments from './20261121_211500_team_departments';
 import * as migration_20261127_130554_payload_3_90 from './20261127_130554_payload_3_90';
+import * as migration_20261201_170000_team_project_split from './20261201_170000_team_project_split';
 
 export const migrations = [
   {
@@ -370,6 +371,11 @@ export const migrations = [
   {
     up: migration_20261127_130554_payload_3_90.up,
     down: migration_20261127_130554_payload_3_90.down,
-    name: '20261127_130554_payload_3_90'
+    name: '20261127_130554_payload_3_90',
+  },
+  {
+    up: migration_20261201_170000_team_project_split.up,
+    down: migration_20261201_170000_team_project_split.down,
+    name: '20261201_170000_team_project_split',
   },
 ];
