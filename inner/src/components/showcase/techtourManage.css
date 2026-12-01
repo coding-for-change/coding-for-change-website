@@ -1,263 +1,762 @@
-/* ---- /techtour/manage – a registrant's own evenings, on the dark stage ---- */
+/* ---- /techtour/manage – a registrant's status page (designs 2a and 2b) ---- */
 /*
- * Builds on /techtour/apply (techtourApply.css): the same column and evening
- * layout. Only what this page adds is here – one card per evening with where
- * it stands (in / waitlist / not decided / withdrawn), the host's to-dos, and
- * the "are you sure" step. Scoped like the apply page, and every div states
- * its display (App.css sets `div { display: flex }`).
+ * On the site's paper: the head, one card per evening, and an aside with the
+ * cancel rule and the application. Colours from the brand tokens in index.css
+ * (--cfc-*) plus the few the design adds for the badges and the cancel step.
+ * Everything is scoped under .ttm, and every div states its display (App.css
+ * sets `div { display: flex }`).
  */
 
-.lp--techtour.tta.ttm .ttm-lead {
-    max-width: 560px;
-    margin: 14px 0 0;
-    font-size: 15.5px;
-    line-height: 1.55;
-    color: var(--tta-muted);
-}
-
-.lp--techtour.tta.ttm .ttm-name {
-    margin: 0 0 18px;
+.ttm {
+    --ttm-text: #43463f;
+    --ttm-soft: #f7f6f1;
+    --ttm-soft-line: #e4e3da;
+    --ttm-hollow: #9a9e97;
+    --ttm-red: #a12a1e;
+    display: block;
+    width: 100%;
+    background: var(--cfc-paper);
+    color: var(--cfc-ink);
     font-family: var(--font-sans);
-    font-size: 15px;
-    color: var(--tta-ink);
 }
 
-.lp--techtour.tta.ttm .ttm-note {
-    margin: 18px 0 18px;
-    font-size: 14px;
+.ttm .ttm-page {
+    display: block;
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 44px 32px 104px;
+    box-sizing: border-box;
+}
+
+.ttm a {
+    color: var(--cfc-ink);
+}
+
+.ttm a:hover {
+    color: var(--cfc-petrol);
+}
+
+/* ---- Head ---- */
+.ttm .ttm-top {
+    display: block;
+}
+
+.ttm .ttm-back {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--cfc-petrol-deep);
+    text-decoration: none;
+}
+
+.ttm .ttm-back:hover {
+    color: var(--cfc-petrol-deep);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.ttm .ttm-head {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 32px;
+}
+
+.ttm .ttm-kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--cfc-petrol);
+}
+
+.ttm .ttm-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 52px;
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -2px;
+    text-wrap: balance;
+}
+
+.ttm .ttm-lead {
+    margin: 0;
+    max-width: 620px;
+    font-size: 18px;
     line-height: 1.55;
-    color: var(--tta-muted);
+    color: var(--ttm-text);
 }
 
-.lp--techtour.tta.ttm .ttm-note a,
-.lp--techtour.tta.ttm .ttm-status a {
-    color: var(--tta-accent);
+/* ---- Cards and aside: side by side, the aside below once there is no room ---- */
+.ttm .ttm-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 32px;
+    margin-top: 44px;
 }
 
-.lp--techtour.tta.ttm .ttm-legend {
-    margin: 0 0 12px;
-    font-weight: 400;
-    color: var(--tta-ink);
+.ttm .ttm-main {
+    flex: 999 1 600px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ttm .ttm-aside {
+    flex: 1 1 280px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
 
 /* ---- One card per evening ---- */
-.lp--techtour.tta.ttm .ttm-list {
+.ttm .ttm-ev {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    background: #fff;
+    border: 1px solid var(--cfc-line);
 }
 
-.lp--techtour.tta.ttm .ttm-ev {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid var(--tta-line);
-    background: var(--tta-well);
+/* Something to do: the card the eye should land on. */
+.ttm .ttm-ev--due {
+    border: 2px solid var(--cfc-petrol);
 }
 
-/* In: the same fill and left edge a picked evening has on /techtour/apply. */
-.lp--techtour.tta.ttm .ttm-ev--in {
-    border-color: rgba(127, 227, 228, 0.55);
-    background: rgba(127, 227, 228, 0.1);
-    box-shadow: inset 3px 0 0 var(--tta-accent);
+/* Given up or over: still listed, with its badge, out of the way. */
+.ttm .ttm-ev--withdrawn,
+.ttm .ttm-ev--over {
+    background: transparent;
 }
 
-/* Withdrawn or over: still listed, with its date, but out of reach. */
-.lp--techtour.tta.ttm .ttm-ev--gone {
+.ttm .ttm-ev--withdrawn .ttm-ev__logo,
+.ttm .ttm-ev--withdrawn .ttm-ev__id,
+.ttm .ttm-ev--over .ttm-ev__logo,
+.ttm .ttm-ev--over .ttm-ev__id {
     opacity: 0.55;
 }
 
-.lp--techtour.tta.ttm .ttm-ev--gone .tta-ev__company {
-    text-decoration: line-through;
-}
-
-.lp--techtour.tta.ttm .ttm-ev__state {
+/* Logo and title on the left, the badge on the right – or on a line of its
+   own below them when a long title needs the room. */
+.ttm .ttm-ev__head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 12px;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 24px 26px;
 }
 
-.lp--techtour.tta.ttm .ttm-pill {
-    display: inline-block;
-    padding: 3px 9px;
-    border: 1px solid var(--tta-line-strong);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--tta-muted);
+.ttm .ttm-ev__who {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
 }
 
-.lp--techtour.tta.ttm .ttm-pill--in {
-    border-color: var(--tta-accent);
-    background: var(--tta-accent);
-    color: #0b2526;
-    font-weight: 600;
+.ttm .ttm-ev__logo {
+    flex: none;
+    display: flex;
+    align-items: center;
+    width: 120px;
 }
 
-.lp--techtour.tta.ttm .ttm-pill--waitlist {
-    border-color: rgba(255, 213, 138, 0.55);
-    color: #ffd58a;
+.ttm .ttm-ev__logo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 26px;
 }
 
-.lp--techtour.tta.ttm .ttm-ev__hint {
+.ttm .ttm-ev__company {
     font-size: 14px;
-    line-height: 1.45;
-    color: var(--tta-muted);
-}
-
-/* ---- The host's to-dos: amber while something is open, teal once done ---- */
-.lp--techtour.tta.ttm .ttm-todos {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid rgba(255, 213, 138, 0.5);
-    background: rgba(255, 213, 138, 0.07);
-}
-
-.lp--techtour.tta.ttm .ttm-todos--done {
-    border-color: var(--tta-line-strong);
-    background: rgba(127, 227, 228, 0.06);
-}
-
-.lp--techtour.tta.ttm .ttm-todos__head {
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: 15px;
     font-weight: 600;
-    line-height: 1.4;
-    color: var(--tta-ink);
+    line-height: 1.25;
 }
 
-.lp--techtour.tta.ttm .ttm-todos__list {
+.ttm .ttm-ev__id {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 4px;
+    min-width: 0;
+}
+
+.ttm .ttm-ev__title {
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.3px;
+}
+
+.ttm .ttm-ev__meta {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--cfc-grey);
+}
+
+/* ---- Badges: a dot and a few words ---- */
+.ttm .ttm-badge {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--ttm-text);
+    background: #ecebe4;
+}
+
+.ttm .ttm-badge__dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    box-sizing: border-box;
+    border-radius: 50%;
+}
+
+.ttm .ttm-badge--in {
+    color: #0e5c33;
+    background: #ddf6e6;
+}
+
+.ttm .ttm-badge--in .ttm-badge__dot {
+    background: #1e9e5a;
+}
+
+.ttm .ttm-badge--due {
+    color: #8a4b00;
+    background: #fcefd9;
+}
+
+.ttm .ttm-badge--due .ttm-badge__dot {
+    background: #c77700;
+}
+
+.ttm .ttm-badge--waitlist .ttm-badge__dot {
+    border: 2px solid var(--cfc-grey);
+}
+
+.ttm .ttm-badge--gone {
+    color: var(--cfc-grey);
+}
+
+/* ---- What the card offers ---- */
+.ttm .ttm-ev__body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 26px 22px;
+}
+
+.ttm .ttm-todos {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ttm .ttm-todos__head {
+    margin: 0 0 2px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ttm-text);
+}
+
+.ttm .ttm-todos__list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.lp--techtour.tta.ttm .ttm-todo {
+.ttm .ttm-todo {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
     margin: 0;
+    padding: 16px 18px;
+    background: var(--ttm-soft);
+    border: 1px solid var(--ttm-soft-line);
 }
 
-/* The box itself is the apply page's (techtourApply.css, "The checkboxes"):
-   22px, accent fill with a dark tick once ticked. Only its place is set here. */
-.lp--techtour.tta.ttm .ttm-todo__check {
+.ttm .ttm-todo__check {
+    flex: 1 1 320px;
     display: flex;
     align-items: flex-start;
     gap: 12px;
     margin: 0;
     font-size: 15px;
-    line-height: 1.45;
-    color: var(--tta-ink);
+    line-height: 1.5;
     cursor: pointer;
 }
 
-/* App.css gives every input a Win95 bevel (`box-shadow: var(--border-field)`)
-   and padding; the apply page's rows drop them through `.lp-checkbox input`. */
-.lp--techtour.tta.ttm .tta-form .ttm-todo__check input[type='checkbox'] {
-    margin-top: 0;
+/* index.css gives every input full width, padding, a bevel and a yellow focus
+   fill: a tick box takes none of that. */
+.ttm .ttm-todo__check input[type='checkbox'] {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0;
     padding: 0;
     box-shadow: none;
+    background: none;
+    accent-color: var(--cfc-petrol);
+    cursor: pointer;
 }
 
-.lp--techtour.tta.ttm .ttm-todo--done .ttm-todo__check {
-    color: var(--tta-muted);
+.ttm .ttm-todo__check input[type='checkbox']:focus-visible {
+    outline: 2px solid var(--cfc-petrol);
+    outline-offset: 2px;
+}
+
+.ttm .ttm-todo--done .ttm-todo__check,
+.ttm .ttm-todo--done .ttm-todo__check input[type='checkbox'] {
     cursor: default;
 }
 
-.lp--techtour.tta.ttm .tta-form .ttm-todo--done input[type='checkbox'] {
-    cursor: default;
-}
-
-/* Under the text, in line with it (box width + gap). */
-.lp--techtour.tta.ttm .ttm-todo__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    padding-left: 34px;
-    font-size: 14px;
-}
-
-.lp--techtour.tta.ttm .ttm-todo__link {
-    color: var(--tta-accent);
-}
-
-.lp--techtour.tta.ttm .ttm-todo__done {
-    color: var(--tta-accent);
-}
-
-.lp--techtour.tta.ttm .tta-form .ttm-todos__save {
-    padding: 11px 24px;
-    font-size: 15px;
-}
-
-/* Withdraw sits quietly at the end of the card: findable, never the loudest thing. */
-.lp--techtour.tta.ttm .ttm-ev__actions {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.lp--techtour.tta.ttm .ttm-ev .ttm-status {
-    margin: 0;
-}
-
-.lp--techtour.tta.ttm .ttm-confirm {
+.ttm .ttm-todo__text {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 18px 20px;
-    border: 1px solid var(--tta-line-strong);
-    background: var(--tta-well);
+    gap: 2px;
 }
 
-.lp--techtour.tta.ttm .ttm-confirm__text {
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--tta-ink);
+.ttm .ttm-todo__done {
+    font-size: 13.5px;
+    color: var(--cfc-petrol);
 }
 
-.lp--techtour.tta.ttm .ttm-confirm__actions {
+.ttm .ttm-ev__foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 20px;
+    gap: 10px 20px;
 }
 
-.lp--techtour.tta.ttm .ttm-cancel {
-    padding: 0;
-    border: none;
+.ttm .ttm-ev__hint {
+    flex: 1 1 240px;
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--ttm-text);
+}
+
+/* Findable, never the loudest thing on the card. */
+.ttm .ttm-ev__cancel {
+    margin-left: auto;
+    padding: 8px 0;
+    border: 0;
     background: none;
     font: inherit;
-    font-size: 15px;
-    color: var(--tta-muted);
+    font-size: 14.5px;
+    color: var(--cfc-ink);
     text-decoration: underline;
+    text-underline-offset: 4px;
     cursor: pointer;
 }
 
-.lp--techtour.tta.ttm .ttm-cancel:hover:not(:disabled) {
-    color: var(--tta-ink);
+.ttm .ttm-ev__cancel--spot {
+    color: var(--ttm-red);
 }
 
-.lp--techtour.tta.ttm .ttm-status {
-    margin: 18px 0 0;
-    padding: 12px 14px;
-    border-left: 3px solid var(--tta-accent);
-    background: var(--tta-well);
+.ttm .ttm-ev__cancel:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ---- Buttons ---- */
+.ttm .ttm-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border: 1px solid var(--cfc-ink);
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: 14.5px;
+    line-height: 1.2;
+    color: var(--cfc-ink);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ttm .ttm-btn:hover:not(:disabled) {
+    color: var(--cfc-ink);
+    background: rgba(19, 22, 20, 0.06);
+}
+
+.ttm .ttm-btn--primary {
+    padding: 10px 20px;
+    font-weight: 500;
+    color: var(--cfc-paper);
+    background: var(--cfc-ink);
+}
+
+.ttm .ttm-btn--primary:hover:not(:disabled) {
+    color: var(--cfc-paper);
+    background: var(--cfc-petrol);
+    border-color: var(--cfc-petrol);
+}
+
+.ttm .ttm-btn--quiet {
+    background: #fff;
+    border-color: var(--ttm-hollow);
+}
+
+.ttm .ttm-btn--quiet:hover:not(:disabled) {
+    background: var(--ttm-soft);
+}
+
+.ttm .ttm-btn--danger {
+    padding: 10px 17px;
+    font-weight: 500;
+    color: #fff;
+    background: var(--ttm-red);
+    border-color: var(--ttm-red);
+}
+
+.ttm .ttm-btn--danger:hover:not(:disabled) {
+    color: #fff;
+    background: #861f15;
+    border-color: #861f15;
+}
+
+.ttm .ttm-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.ttm .ttm-btn:focus-visible,
+.ttm .ttm-ev__cancel:focus-visible,
+.ttm .ttm-back:focus-visible {
+    outline: 2px solid var(--cfc-petrol);
+    outline-offset: 2px;
+}
+
+/* ---- "Are you sure", in place of what the card offers ---- */
+.ttm .ttm-ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin: 0 26px 24px;
+    padding: 16px 18px;
+    background: #fbf1ef;
+    border: 1px solid #ebc9c3;
+}
+
+.ttm .ttm-ask__text {
+    flex: 1 1 320px;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.ttm .ttm-ask__text b {
+    font-weight: 500;
+}
+
+.ttm .ttm-ask__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ttm .ttm-status {
+    margin: 0 26px 22px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--cfc-petrol);
+    background: var(--ttm-soft);
     font-size: 14.5px;
     line-height: 1.5;
-    color: var(--tta-ink);
 }
 
-.lp--techtour.tta.ttm .ttm-status--error {
-    border-left-color: #ff8a8a;
+.ttm .ttm-status--error {
+    border-left-color: var(--ttm-red);
+}
+
+/* ---- Aside ---- */
+.ttm .ttm-help {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px;
+    border-radius: 16px;
+    background: var(--cfc-stone);
+}
+
+.ttm .ttm-help__title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+}
+
+.ttm .ttm-help p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ttm-text);
+}
+
+.ttm .ttm-app {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px 24px;
+    background: #fff;
+    border: 1px solid var(--cfc-line);
+}
+
+.ttm .ttm-app__label {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--cfc-grey);
+}
+
+.ttm .ttm-app__text {
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.ttm .ttm-app__fact {
+    white-space: nowrap;
+}
+
+/* ---- While nothing is decided: when they hear back, the steps ahead ---- */
+.ttm .ttm-next {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px 20px;
+    background: var(--cfc-petrol);
+    color: #fff;
+}
+
+.ttm .ttm-next__label {
+    font-size: 13.5px;
+    color: #b5cfcb;
+}
+
+.ttm .ttm-next__value {
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.8px;
+}
+
+.ttm .ttm-next__note {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #b5cfcb;
+}
+
+.ttm .ttm-steps {
+    display: flex;
+    flex-direction: column;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ttm .ttm-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 0 14px;
+    margin: 0;
+    padding-bottom: 22px;
+}
+
+.ttm .ttm-step:last-child {
+    padding-bottom: 0;
+}
+
+/* The line down to the next step: petrol once this one is behind. */
+.ttm .ttm-step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 22px;
+    bottom: 0;
+    width: 2px;
+    background: var(--cfc-line);
+}
+
+.ttm .ttm-step--done:not(:last-child)::before {
+    background: var(--cfc-petrol);
+}
+
+.ttm .ttm-step__mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    box-sizing: border-box;
+    border: 2px solid var(--ttm-hollow);
+    border-radius: 50%;
+    background: var(--cfc-paper);
+    color: #fff;
+}
+
+.ttm .ttm-step--done .ttm-step__mark {
+    border-color: var(--cfc-petrol);
+    background: var(--cfc-petrol);
+}
+
+.ttm .ttm-step--now .ttm-step__mark {
+    border-color: var(--cfc-petrol);
+    background: var(--cfc-phosphor);
+}
+
+.ttm .ttm-step--now .ttm-step__mark::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cfc-petrol);
+}
+
+.ttm .ttm-step__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 1px;
+}
+
+.ttm .ttm-step__name {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.ttm .ttm-step__when {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cfc-grey);
+}
+
+.ttm .ttm-step--now .ttm-step__when {
+    color: var(--cfc-petrol);
+}
+
+.ttm .ttm-picked {
+    margin: 22px 0 0;
+    font-family: var(--font-sans);
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+}
+
+/* ---- Phones (2b): smaller type, the badge beside the logo, the title below ---- */
+@media (max-width: 640px) {
+    .ttm .ttm-page {
+        padding: 24px 20px 56px;
+    }
+
+    .ttm .ttm-head {
+        gap: 12px;
+        margin-top: 28px;
+    }
+
+    .ttm .ttm-title {
+        font-size: 36px;
+        line-height: 1.04;
+        letter-spacing: -1.3px;
+    }
+
+    .ttm .ttm-lead {
+        font-size: 16px;
+    }
+
+    .ttm .ttm-layout {
+        margin-top: 24px;
+    }
+
+    .ttm .ttm-main {
+        gap: 10px;
+    }
+
+    .ttm .ttm-ev__head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            'logo badge'
+            'id id';
+        align-items: center;
+        gap: 10px 12px;
+        padding: 16px 18px;
+    }
+
+    .ttm .ttm-ev__who {
+        display: contents;
+    }
+
+    .ttm .ttm-ev__logo {
+        grid-area: logo;
+        width: auto;
+        min-width: 0;
+    }
+
+    .ttm .ttm-ev__logo img {
+        max-width: 120px;
+        max-height: 22px;
+    }
+
+    .ttm .ttm-ev__id {
+        grid-area: id;
+    }
+
+    .ttm .ttm-badge {
+        grid-area: badge;
+        justify-self: end;
+        padding: 4px 10px;
+        font-size: 13px;
+    }
+
+    .ttm .ttm-ev__title {
+        font-size: 16.5px;
+    }
+
+    .ttm .ttm-ev__meta {
+        font-size: 12px;
+    }
+
+    .ttm .ttm-ev__body {
+        gap: 12px;
+        padding: 0 18px 16px;
+    }
+
+    .ttm .ttm-todo {
+        padding: 14px;
+    }
+
+    .ttm .ttm-ask {
+        margin: 0 18px 16px;
+        padding: 14px;
+    }
+
+    .ttm .ttm-status {
+        margin: 0 18px 16px;
+    }
+
+    .ttm .ttm-picked {
+        margin-top: 18px;
+    }
 }

@@ -6,7 +6,6 @@ import useDarkNav from '../../hooks/useDarkNav';
 import { MCKINSEY_NDA, type NdaVersion } from '../../data/mckinseyNda';
 import './landing.css';
 import './techtourApply.css';
-import './techtourManage.css';
 import './techtourNda.css';
 
 /**
@@ -14,7 +13,7 @@ import './techtourNda.css';
  * Tour evening, in full: the German translation and the English original, the
  * page's language first. Accepting it is the tick box on /techtour/manage (the
  * evening's to-do in the CMS links here); this page only shows the text. Same
- * dark stage as the manage page. McKinsey asks people to take note of it (not
+ * dark stage as /techtour/apply. McKinsey asks people to take note of it (not
  * to sign it): the tick box says "read and taken note of".
  */
 const TechTourNda: React.FC = () => {
@@ -47,7 +46,7 @@ const TechTourNda: React.FC = () => {
     );
 
     return (
-        <div className="lp lp--techtour tta ttm ttn">
+        <div className="lp lp--techtour tta ttn">
             <div className="lp-page lp-tt-stage">
                 <div className="lp-inner tta-col">
                     <motion.div
@@ -58,7 +57,7 @@ const TechTourNda: React.FC = () => {
                     >
                         <p className="lp-kicker">{n.kicker}</p>
                         <h1 className="lp-page__title">{n.title}</h1>
-                        <p className="ttm-lead">{n.lead}</p>
+                        <p className="ttn-lead">{n.lead}</p>
                         <p className="ttn-jump">
                             {n.versions}{' '}
                             {order.map((lang, i) => (

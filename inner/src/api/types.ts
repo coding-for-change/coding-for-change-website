@@ -599,6 +599,8 @@ export interface TechTourManageEvening {
     title: string | null;
     time: string | null;
     location: string | null;
+    /** The company's logo from the TechTour page (for `mediaUrl`); null without one. */
+    logo: { url: string; sizes: { card: { url: string | null } } } | null;
     /** When it was given up; null while still registered. */
     withdrawnAt: string | null;
     /** It can still be given up – false once the evening is over. */
@@ -622,6 +624,16 @@ export interface TechTourManageTodo {
 
 export interface TechTourManageView {
     name: string;
+    /** For the greeting ("Hi Lena, …"). */
+    firstName: string;
+    /** When the registration was sent. */
+    sentAt: string | null;
+    /** How many evenings it was sent with – declined ones too, which are not listed. */
+    picked: number;
+    /** A CV came with it. */
+    hasCv: boolean;
+    /** The newest change since sending (a decision, a withdrawal, a tick); null while none. */
+    updatedAt: string | null;
     /** False once every evening is over: the page only shows. */
     open: boolean;
     evenings: TechTourManageEvening[];

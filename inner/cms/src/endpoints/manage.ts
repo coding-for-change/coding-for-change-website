@@ -17,7 +17,7 @@ import type { HostDecisions } from '../lib/share/registrations';
  * The personal TechTour link (/techtour/manage?token=… on the site), as the
  * registered person uses it – public, guarded by nothing but the token:
  *
- *   GET  /api/techtour/manage?token=…&locale=de   the name and the evenings registered for
+ *   GET  /api/techtour/manage?token=…&locale=de   the name, when it was sent, and the evenings registered for
  *   POST /api/techtour/manage                     { token, withdraw: [option…], locale } → the same, updated
  *   POST /api/techtour/manage                     { token, confirm: { option, todos: [id…] }, locale } → the same, updated
  *
@@ -56,6 +56,9 @@ export type ManageTodo = {
   doneAt: string | null;
 };
 
+/** A logo as the site's `mediaUrl()` takes it: the original and its card rendition. */
+export type ManageLogo = { url: string; sizes: { card: { url: string | null } } };
+
 export type ManageEvening = {
   option: string;
   /** The form's label for it, in the page's language ("Di 10. Nov · Lio"). */
@@ -65,6 +68,8 @@ export type ManageEvening = {
   title: string | null;
   time: string | null;
   location: string | null;
+  /** The company's logo from the TechTour page; null without one. */
+  logo: ManageLogo | null;
   /** When it was given up through the link; null while still registered. */
   withdrawnAt: string | null;
   /** It can still be given up (it is not over yet). */
@@ -77,6 +82,16 @@ export type ManageEvening = {
 
 export type ManageView = {
   name: string;
+  /** For the greeting ("Hi Lena, …"). */
+  firstName: string;
+  /** When the registration was sent. */
+  sentAt: string | null;
+  /** How many evenings it was sent with – declined ones too, which are not listed. */
+  picked: number;
+  /** A CV came with it. */
+  hasCv: boolean;
+  /** The newest change since: a decision on a listed evening, a withdrawal or a tick; null while none. */
+  updatedAt: string | null;
   /** Some evening can still be given up. */
   open: boolean;
   evenings: ManageEvening[];
@@ -87,10 +102,31 @@ type Block = { blockType: string; name?: string; options?: OptionRow[] | null };
 type SubmissionDoc = {
   id: number;
   form: number | { id: number };
+  createdAt?: string | null;
   submissionData?: { field: string; value: unknown }[] | null;
+  files?: unknown[] | null;
   choiceKeys?: Record<string, unknown> | null;
   hostDecisions?: HostDecisions | null;
 };
+
+type MediaDoc = { id: number; url?: string | null; sizes?: { card?: { url?: string | null } | null } | null };
+
+/** The logos of the evenings, by media id, in one query. */
+async function logosOf(payload: Payload, ids: (number | null)[]): Promise<Map<number, ManageLogo>> {
+  const wanted = [...new Set(ids.filter((id): id is number => typeof id === 'number'))];
+  if (wanted.length === 0) return new Map();
+  const found = await payload
+    .find({ collection: 'media', where: { id: { in: wanted } }, depth: 0, limit: wanted.length, overrideAccess: true })
+    .catch(() => null);
+  return new Map(
+    ((found?.docs ?? []) as unknown as MediaDoc[]).flatMap((m) =>
+      m.url ? [[m.id, { url: m.url, sizes: { card: { url: m.sizes?.card?.url ?? null } } }] as const] : [],
+    ),
+  );
+}
+
+const latest = (times: (string | null | undefined)[]): string | null =>
+  times.reduce<string | null>((a, b) => (b && (!a || Date.parse(b) > Date.parse(a)) ? b : a), null);
 
 const localeOf = (raw: unknown): 'en' | 'de' => (raw === 'de' ? 'de' : 'en');
 
@@ -140,7 +176,7 @@ async function viewOf(
   const order = options.en.map((o) => o.value);
   const keys = [...picked].sort((a, b) => order.indexOf(a) - order.indexOf(b));
 
-  const evenings: ManageEvening[] = [];
+  const listed: { evening: Omit<ManageEvening, 'logo'>; logo: number | null }[] = [];
   for (const option of keys) {
     const decided = doc.hostDecisions?.[option]?.decision;
     if (decided === 'declined') continue;
@@ -148,25 +184,41 @@ async function viewOf(
     const ev = await eveningOf(payload, formId, option, undefined, locale);
     const withdrawnAt = withdrawn.get(option) ?? null;
     const open = withdrawable(ev?.date ?? null);
-    evenings.push({
-      option,
-      label: labels.get(option) ?? option,
-      date: ev?.date ? ev.date.toISOString() : null,
-      company: ev?.company ?? null,
-      title: ev?.title ?? null,
-      time: ev?.time ?? null,
-      location: ev?.location ?? null,
-      withdrawnAt,
-      open,
-      decision,
-      todos:
-        decision === 'admitted' && !withdrawnAt && open
-          ? (ev?.todos ?? []).map((t) => ({ ...t, doneAt: done.get(`${option} ${t.id}`) ?? null }))
-          : [],
+    listed.push({
+      logo: ev?.logo ?? null,
+      evening: {
+        option,
+        label: labels.get(option) ?? option,
+        date: ev?.date ? ev.date.toISOString() : null,
+        company: ev?.company ?? null,
+        title: ev?.title ?? null,
+        time: ev?.time ?? null,
+        location: ev?.location ?? null,
+        withdrawnAt,
+        open,
+        decision,
+        todos:
+          decision === 'admitted' && !withdrawnAt && open
+            ? (ev?.todos ?? []).map((t) => ({ ...t, doneAt: done.get(`${option} ${t.id}`) ?? null }))
+            : [],
+      },
     });
   }
+  const logos = await logosOf(payload, listed.map((l) => l.logo));
+  const evenings: ManageEvening[] = listed.map((l) => ({ ...l.evening, logo: (l.logo != null && logos.get(l.logo)) || null }));
+  const shown = new Set(evenings.map((e) => e.option));
   return {
     name: [answers.get('firstName'), answers.get('lastName')].filter(Boolean).join(' '),
+    firstName: answers.get('firstName') ?? '',
+    sentAt: doc.createdAt ?? null,
+    picked: picked.length,
+    hasCv: (doc.files ?? []).length > 0,
+    // Only what the page shows: a declined evening's decision does not count.
+    updatedAt: latest([
+      ...[...shown].map((o) => doc.hostDecisions?.[o]?.at),
+      ...[...withdrawn].filter(([o]) => shown.has(o)).map(([, at]) => at),
+      ...[...done].filter(([key]) => shown.has(key.split(' ')[0])).map(([, at]) => at),
+    ]),
     open: evenings.some((e) => e.open),
     evenings,
   };
