@@ -57,7 +57,8 @@ const PAPER = {
 const SiteFooter: React.FC = () => {
     const siteConfig = useSiteConfig();
     const { t } = useLanguage();
-    const { techTourListed, eventsListed } = useSiteFlags();
+    const { techTourListed } = useSiteFlags();
+    const eventsListed = Boolean(siteConfig.showEventsInNav);
     const tone = useChromeTone();
     const isMobile = useIsMobile();
     /** A style from `styles`, with the page tone's override folded in if it has one. */

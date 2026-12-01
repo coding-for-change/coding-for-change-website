@@ -29,6 +29,7 @@ export const useSiteConfig = (): CmsSiteConfig & { loading: boolean } => {
         memberCount: config?.memberCount ?? '',
         stats: config?.stats ?? [],
         homepageMode: resolveHomepageMode(config),
+        showEventsInNav: config?.showEventsInNav ?? false,
         loading,
     };
 };

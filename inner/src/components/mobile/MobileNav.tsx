@@ -3,9 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import RouterLink from 'next/link';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { useHomepageMode } from '@/api/SiteConfigContext';
+import { useHomepageMode, useSiteConfig } from '@/api/SiteConfigContext';
 import useNow from '../../hooks/useNow';
-import { useSiteFlags } from '../../api/SiteFlagsContext';
 import { applicationStatus } from '../../lib/applicationPhase';
 import './mobile.css';
 
@@ -58,7 +57,8 @@ const MobileNav: React.FC = () => {
     // lands straight on the form — same as the desktop nav.
     const students = useHomepageMode() === 'students';
     const status = applicationStatus(useNow());
-    const { eventsListed } = useSiteFlags();
+    // Events once it is switched on (Site Configuration → Show Events in the navigation).
+    const eventsListed = Boolean(useSiteConfig().showEventsInNav);
     const navLinks = [
         { to: '/projects', label: t.nav.projects },
         { to: '/ngos', label: t.nav.ngos },

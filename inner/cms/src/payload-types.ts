@@ -3495,6 +3495,10 @@ export interface SiteConfig {
    */
   colorMode: 'auto' | 'dark' | 'light';
   /**
+   * Puts "Events" in the top navigation and the footer. The page /events is reachable either way; switch this on once the events in it are ready. Takes effect on the next page load – no deploy needed.
+   */
+  showEventsInNav?: boolean | null;
+  /**
    * Who the homepage is written for. Switch to "Students" while membership applications are open and back to "Partners" afterwards. Takes effect on the next page load — no deploy needed.
    */
   homepageMode: 'partners' | 'students';
@@ -3742,6 +3746,7 @@ export interface SiteConfigSelect<T extends boolean = true> {
         id?: T;
       };
   colorMode?: T;
+  showEventsInNav?: T;
   homepageMode?: T;
   updatedAt?: T;
   createdAt?: T;

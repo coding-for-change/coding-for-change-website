@@ -302,6 +302,8 @@ export interface CmsSiteConfig {
     stats?: { value: string; label: string; id?: string }[];
     /** Who the homepage speaks to (see `lib/homepageMode.ts`). Absent means partners. */
     homepageMode?: 'partners' | 'students' | null;
+    /** "Events" is in the navigation and the footer (Site Configuration switch). */
+    showEventsInNav?: boolean | null;
 }
 
 /** A node in a Payload lexical rich-text tree. */

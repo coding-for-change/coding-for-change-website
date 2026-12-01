@@ -9,8 +9,6 @@ import React, { createContext, useContext } from 'react';
 export interface SiteFlags {
     /** The TechTour page is linked from the navigation and footer. */
     techTourListed: boolean;
-    /** The CMS has events, so /events is linked from the navigation and footer. */
-    eventsListed: boolean;
     /**
      * Request time (epoch ms) captured by the root layout. Anything that
      * depends on the application round's dates reads it through `useNow`,
@@ -21,7 +19,6 @@ export interface SiteFlags {
 
 const SiteFlagsContext = createContext<SiteFlags>({
     techTourListed: false,
-    eventsListed: false,
     serverNow: Date.now(),
 });
 
