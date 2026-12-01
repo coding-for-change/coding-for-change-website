@@ -61,6 +61,7 @@ import * as migration_20261120_142841_redesign_homepage_quotes from './20261120_
 import * as migration_20261121_211500_team_departments from './20261121_211500_team_departments';
 import * as migration_20261127_130554_payload_3_90 from './20261127_130554_payload_3_90';
 import * as migration_20261130_130033_events_template from './20261130_130033_events_template';
+import * as migration_20261201_170000_team_project_split from './20261201_170000_team_project_split';
 
 export const migrations = [
   {
@@ -376,6 +377,11 @@ export const migrations = [
   {
     up: migration_20261130_130033_events_template.up,
     down: migration_20261130_130033_events_template.down,
-    name: '20261130_130033_events_template'
+    name: '20261130_130033_events_template',
+  },
+  {
+    up: migration_20261201_170000_team_project_split.up,
+    down: migration_20261201_170000_team_project_split.down,
+    name: '20261201_170000_team_project_split',
   },
 ];
