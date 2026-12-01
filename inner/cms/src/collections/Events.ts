@@ -247,7 +247,7 @@ export const Events: CollectionConfig = {
                   admin: {
                     width: '50%',
                     description:
-                      'Square on the page, next to the title; also the picture of its row on /events.',
+                      "Square on the page, next to the title; also the picture of its row on /events. A photo here also appears in the slider at the end of other events' pages.",
                   },
                 },
                 {
@@ -312,10 +312,10 @@ export const Events: CollectionConfig = {
               name: 'recap',
               type: 'checkbox',
               defaultValue: true,
-              label: 'Show "It\'s going to be awesome"',
+              label: 'Show photos of other events',
               admin: {
                 description:
-                  'Photos of past events (their Photos tab) in a slider at the end of the page. Off by default for hackathons and event series.',
+                  'A slider at the end of the page with photos of past events: "It\'s going to be awesome" before the event, "It was awesome" after it. Off by default for hackathons and event series.',
               },
             },
             {
@@ -467,7 +467,7 @@ export const Events: CollectionConfig = {
               labels: { singular: 'Photo', plural: 'Photos' },
               admin: {
                 description:
-                  'Once it took place: on its own page, and in the "It\'s going to be awesome" slider of upcoming events. Wide, sharp shots of people in action, no close-ups.',
+                  'Optional, for a bigger event like the Munich Tech Tour: once it took place, its page shows them under "How it went" instead of photos of other events. They also appear in the slider of other events. Wide, sharp shots of people in action, no close-ups.',
               },
               fields: [
                 {

@@ -145,7 +145,7 @@ export interface Translations {
         expectKicker: { evening: string; day: string };
         expectTitle: string; theEvening: string; theDay: string; goodFit: string; program: string;
         registerKicker: string; registerSelect: string; registerSignup: string; nextSteps: string;
-        recapKicker: string; recapTitle: string; recapLead: string;
+        recapKicker: string; recapTitle: string; recapLead: string; recapTitlePast: string; recapLeadPast: string;
         photosKicker: string; photosTitle: string;
         photosRegion: string; prevPhotos: string; nextPhotos: string;
         allPast: string; tookPlace: string;
@@ -677,6 +677,8 @@ const en: Translations = {
         nextSteps: 'What happens next',
         recapKicker: '~/previously', recapTitle: 'It’s going to be awesome.',
         recapLead: 'Don’t take our word for it. This is what our last evenings looked like.',
+        recapTitlePast: 'It was awesome.',
+        recapLeadPast: 'And this is what our other evenings looked like.',
         photosKicker: '~/photos', photosTitle: 'How it went.',
         photosRegion: 'Photos from past events', prevPhotos: 'Previous photos', nextPhotos: 'Next photos',
         allPast: 'All past events →', tookPlace: 'Took place on {date}.',
@@ -1379,6 +1381,8 @@ const de: Translations = {
         nextSteps: 'Wie es weitergeht',
         recapKicker: '~/bisher', recapTitle: 'Es wird großartig.',
         recapLead: 'Glaub nicht nur uns. So sahen unsere letzten Abende aus.',
+        recapTitlePast: 'Es war großartig.',
+        recapLeadPast: 'Und so sahen unsere anderen Abende aus.',
         photosKicker: '~/fotos', photosTitle: 'So war es.',
         photosRegion: 'Fotos von vergangenen Events', prevPhotos: 'Vorherige Fotos', nextPhotos: 'Nächste Fotos',
         allPast: 'Alle vergangenen Events →', tookPlace: 'Hat am {date} stattgefunden.',
