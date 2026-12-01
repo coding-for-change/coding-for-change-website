@@ -1,17 +1,19 @@
+import type { Metadata } from 'next';
 import EventsList from '@/components/showcase/EventsList';
-import { fetchCollection } from '@/lib/cms';
+import { fetchEvents } from '@/lib/cms';
 import { getServerLocale } from '@/lib/locale';
-import type { CmsEvent } from '@/api/types';
+import { translations } from '@/i18n/translations';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-    title: 'Events — Coding for Change',
-    description: 'Workshops, hackathons and socials from Coding for Change.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = await getServerLocale();
+    const te = translations[locale].events;
+    return { title: te.metaTitle, description: te.metaDescription };
+}
 
 export default async function EventsPage() {
     const locale = await getServerLocale();
-    const events = await fetchCollection<CmsEvent>('events', locale);
-    return <EventsList events={events} />;
+    const events = await fetchEvents(locale);
+    return <EventsList events={events} serverNow={Date.now()} />;
 }

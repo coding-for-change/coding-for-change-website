@@ -1198,22 +1198,160 @@ export interface Company {
   createdAt: string;
 }
 /**
+ * Every event on /events, with its own page at /events/<slug>. Upcoming or past follows from the date. Pick the type first: it fills in the defaults for registration and photos.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
  */
 export interface Event {
   id: number;
-  title: string;
-  date: string;
-  time: string;
-  location: string;
-  description: string;
-  type: 'Hackathon' | 'Workshop' | 'Info-session' | 'Social';
+  /**
+   * The page is /events/<address>. Made from the title when left empty.
+   */
+  slug: string;
+  date?: string | null;
+  time?: string | null;
   isUpcoming?: boolean | null;
+  title: string;
+  /**
+   * Fills in the defaults: company evenings, hackathons and event series register on our platform, talks and community nights through an external link; the photo slider of past events is on except for hackathons and event series. Everything stays changeable.
+   */
+  type: 'company-evening' | 'talk' | 'hackathon' | 'community' | 'series';
+  /**
+   * Optional, shown after the type: "hosted by Manex AI", "Changemaker Chats", "Hackathon" → "Company evening · hosted by Manex AI".
+   */
+  context?: string | null;
+  startsAt: string;
+  /**
+   * Optional: the end time ("10:00–20:00"), or the last day of an event over several days.
+   */
+  endsAt?: string | null;
+  /**
+   * Optional, e.g. "Spring 2027": shown instead of the date while it is not fixed. "Starts" still sets the order.
+   */
+  dateText?: string | null;
+  /**
+   * How many evenings the series has ("4 evenings").
+   */
+  sessions?: number | null;
+  /**
+   * e.g. "Manex AI office, Munich".
+   */
+  location: string;
+  audience: 'everyone' | 'students' | 'members';
+  /**
+   * Optional, shown as "25 spots".
+   */
+  spots?: number | null;
+  /**
+   * Under the title on /events, e.g. "Meet the team, hear what they build, then pizza with the engineers." Empty = the intro.
+   */
+  summary?: string | null;
+  /**
+   * The lead under the title, one or two sentences.
+   */
+  description: string;
+  /**
+   * Optional, e.g. a speaker's background: "Oxford PhD · Ex-CEO Welthungerhilfe · Founder of Impacc".
+   */
+  tagline?: string | null;
+  /**
+   * One of the key facts, e.g. "Talk, Q&A, pizza".
+   */
+  format?: string | null;
+  /**
+   * Square on the page, next to the title; also the picture of its row on /events.
+   */
+  image?: (number | null) | Media;
+  imageKind?: ('poster' | 'logo' | 'photo') | null;
+  /**
+   * Optional, e.g. "Photo: hackathon for edunovo at Picus".
+   */
+  imageCaption?: string | null;
+  /**
+   * "What to expect": a few sentences about the evening (for a hackathon: the day).
+   */
+  about?: string | null;
+  /**
+   * Each one completes "Good fit if you …", e.g. "study CS, data science, engineering or M&T".
+   */
+  goodFit?:
+    | {
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  program?:
+    | {
+        time: string;
+        item?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Photos of past events (their Photos tab) in a slider at the end of the page. Off by default for hackathons and event series.
+   */
+  recap?: boolean | null;
+  /**
+   * For a bigger event with a page of its own, like the Munich Tech Tour: /events links there instead of to the template.
+   */
+  customDesign?: boolean | null;
+  customPage?: string | null;
+  registrationMode: 'platform' | 'external';
+  /**
+   * The form on the page, from Forms. Its questions (a CV upload, for example) and its confirmation email are set there. Empty = no registration on the page.
+   */
+  form?: (number | null) | Form;
+  /**
+   * Names the button: "Register on Luma ↗".
+   */
+  provider?: ('luma' | 'google-forms' | 'other') | null;
   link?: {
-    label?: string | null;
     url?: string | null;
+    /**
+     * Optional: your own button text instead of "Register on Luma ↗".
+     */
+    label?: string | null;
   };
+  /**
+   * Optional. Until then the event says "Opens soon".
+   */
+  opensAt?: string | null;
+  /**
+   * Optional. After it the form closes on its own.
+   */
+  deadline?: string | null;
+  /**
+   * For a selection. Empty = a spot is confirmed right away.
+   */
+  responseBy?: string | null;
+  /**
+   * Next to the form, e.g. "Right away" – "Confirmation email", "By Fri, 15 Jan" – "Manex AI decides: in, waitlist or not this time". Only promise what really happens.
+   */
+  nextSteps?:
+    | {
+        when?: string | null;
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Once it took place: on its own page, and in the "It's going to be awesome" slider of upcoming events. Wide, sharp shots of people in action, no close-ups.
+   */
+  gallery?:
+    | {
+        image: number | Media;
+        /**
+         * Optional, e.g. "Munich Tech Tour · Lio". Empty = the event's title.
+         */
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * For an event series: the hosts' logos, shown on its row on /events once it took place (up to four).
+   */
+  logos?: (number | Media)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2215,19 +2353,71 @@ export interface TeamGroupsSelect<T extends boolean = true> {
  * via the `definition` "events_select".
  */
 export interface EventsSelect<T extends boolean = true> {
-  title?: T;
+  slug?: T;
   date?: T;
   time?: T;
-  location?: T;
-  description?: T;
-  type?: T;
   isUpcoming?: T;
+  title?: T;
+  type?: T;
+  context?: T;
+  startsAt?: T;
+  endsAt?: T;
+  dateText?: T;
+  sessions?: T;
+  location?: T;
+  audience?: T;
+  spots?: T;
+  summary?: T;
+  description?: T;
+  tagline?: T;
+  format?: T;
+  image?: T;
+  imageKind?: T;
+  imageCaption?: T;
+  about?: T;
+  goodFit?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  program?:
+    | T
+    | {
+        time?: T;
+        item?: T;
+        id?: T;
+      };
+  recap?: T;
+  customDesign?: T;
+  customPage?: T;
+  registrationMode?: T;
+  form?: T;
+  provider?: T;
   link?:
     | T
     | {
-        label?: T;
         url?: T;
+        label?: T;
       };
+  opensAt?: T;
+  deadline?: T;
+  responseBy?: T;
+  nextSteps?:
+    | T
+    | {
+        when?: T;
+        text?: T;
+        id?: T;
+      };
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
+  logos?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3305,6 +3495,10 @@ export interface SiteConfig {
    */
   colorMode: 'auto' | 'dark' | 'light';
   /**
+   * Puts "Events" in the top navigation and the footer. The page /events is reachable either way; switch this on once the events in it are ready. Takes effect on the next page load – no deploy needed.
+   */
+  showEventsInNav?: boolean | null;
+  /**
    * Who the homepage is written for. Switch to "Students" while membership applications are open and back to "Partners" afterwards. Takes effect on the next page load — no deploy needed.
    */
   homepageMode: 'partners' | 'students';
@@ -3552,6 +3746,7 @@ export interface SiteConfigSelect<T extends boolean = true> {
         id?: T;
       };
   colorMode?: T;
+  showEventsInNav?: T;
   homepageMode?: T;
   updatedAt?: T;
   createdAt?: T;

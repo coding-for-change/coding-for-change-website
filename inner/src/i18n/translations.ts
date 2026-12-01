@@ -107,10 +107,50 @@ export interface Translations {
         /** Section kickers on the case study, mono `~/path` labels. */
         kickerProgress: string; kickerTeam: string; kickerPress: string;
     };
+    /**
+     * /events and the event pages (EventsList.tsx, EventPage.tsx). The events
+     * themselves come from the CMS (Events collection); this is the wording
+     * around them. `{date}`, `{n}` and `{provider}` are filled in by the page;
+     * `*…*` is set in bold (the dates in the status lines).
+     */
     events: {
-        title: string; subtitle: string; intro: string;
-        upcoming: string; past: string;
+        kicker: string; title: string; intro: string;
+        heroAlt: string; heroCaption: string;
+        upcoming: string; filterLabel: string;
+        filters: { all: string; company: string; talk: string; community: string };
+        openOnly: string; noneForFilter: string;
+        pastKicker: string; past: string;
         emptyTitle: string; emptyText: string; emptyCta: string;
+        nextUp: string;
+        categories: { company: string; talk: string; community: string; series: string };
+        audience: { everyone: string; students: string; members: string };
+        audienceFact: { everyone: string; students: string; members: string };
+        evenings: string; evening: string; spots: string;
+        status: {
+            selectOpen: string; signupOpen: string; externalOpen: string; soon: string;
+            selectClosed: string; signupClosed: string; externalClosed: string;
+        };
+        applyUntil: string; signupUntil: string; hearBack: string;
+        noApplication: string; confirmedNow: string; providerConfirms: string;
+        opensSelect: string; opensSignup: string; opensExternal: string;
+        cta: {
+            apply: string; signup: string; details: string;
+            applyNow: string; signupNow: string; recap: string; recapPhotos: string;
+        };
+        register: { luma: string; 'google-forms': string; other: string };
+        providers: { luma: string; 'google-forms': string; other: string };
+        back: string;
+        facts: { when: string; where: string; format: string; who: string };
+        via: string;
+        expectKicker: { evening: string; day: string };
+        expectTitle: string; theEvening: string; theDay: string; goodFit: string; program: string;
+        registerKicker: string; registerSelect: string; registerSignup: string; nextSteps: string;
+        recapKicker: string; recapTitle: string; recapLead: string;
+        photosKicker: string; photosTitle: string;
+        photosRegion: string; prevPhotos: string; nextPhotos: string;
+        allPast: string; tookPlace: string;
+        formUnavailable: string;
+        metaTitle: string; metaDescription: string;
     };
     team: { title: string; subtitle: string; intro: string; advisersTitle: string;
         /** Label of the logo strip: where the members have worked or studied. */
@@ -245,7 +285,7 @@ export interface Translations {
         pages: string; info: string;
         home: string; projects: string; team: string; blog: string;
         partners: string; join: string; contact: string; qa: string; ngos: string;
-        techtour: string;
+        events: string; techtour: string;
         privacy: string; imprint: string; cookieSettings: string;
     };
     /** Shared strings of the CMS form renderer (components/forms/CmsForm). */
@@ -594,12 +634,55 @@ const en: Translations = {
         moreProjects: 'See all projects',
     },
     events: {
-        title: 'Events', subtitle: 'Workshops, Hackathons & More',
-        intro: 'Join us at our upcoming events or check out what we have been up to!',
-        upcoming: 'Upcoming Events', past: 'Past Events',
-        emptyTitle: 'Currently no event',
-        emptyText: 'Have an idea for an event? Let’s talk.',
+        kicker: '~/events', title: 'Events',
+        intro: 'Company evenings, talks and community nights in Munich. Some are open to all students, some only to members.',
+        heroAlt: 'Students cheering at the Mario Kart tournament at CHECK24',
+        heroCaption: 'Mario Kart tournament at CHECK24, August 2026',
+        upcoming: 'Coming up.', filterLabel: 'Filter events',
+        filters: { all: 'All', company: 'Company evenings', talk: 'Talks', community: 'Community' },
+        openOnly: 'Only open to everyone',
+        noneForFilter: 'Nothing in this category coming up right now.',
+        pastKicker: '~/past-events', past: 'What we have done so far.',
+        emptyTitle: 'Nothing coming up right now',
+        emptyText: 'New events are on the way. Have an idea for one? Let’s talk.',
         emptyCta: 'Get in touch',
+        nextUp: 'Next up',
+        categories: { company: 'Company evening', talk: 'Talk', community: 'Community', series: 'Event series' },
+        audience: { everyone: 'Open to everyone', students: 'Open to all students', members: 'Members only' },
+        audienceFact: { everyone: 'Everyone', students: 'All students', members: 'Members only' },
+        evenings: '{n} evenings', evening: '1 evening', spots: '{n} spots',
+        status: {
+            selectOpen: 'Applications open', signupOpen: 'Sign-up open', externalOpen: 'Registration open',
+            soon: 'Opens soon',
+            selectClosed: 'Applications closed', signupClosed: 'Sign-up closed', externalClosed: 'Registration closed',
+        },
+        applyUntil: 'Apply until *{date}*', signupUntil: 'Sign up until *{date}*', hearBack: 'You hear back by *{date}*',
+        noApplication: 'No application needed', confirmedNow: 'Spot confirmed *right away*',
+        providerConfirms: '{provider} confirms your spot right away',
+        opensSelect: 'Applications open *{date}*', opensSignup: 'Sign-up opens *{date}*',
+        opensExternal: 'Registration opens *{date}*',
+        cta: {
+            apply: 'Apply →', signup: 'Sign up →', details: 'Details →',
+            applyNow: 'Apply now', signupNow: 'Sign up', recap: 'Recap →', recapPhotos: 'Recap and photos →',
+        },
+        register: { luma: 'Register on Luma ↗', 'google-forms': 'Register via Google Forms ↗', other: 'Register ↗' },
+        providers: { luma: 'Luma', 'google-forms': 'Google Forms', other: '' },
+        back: '← All events',
+        facts: { when: 'When', where: 'Where', format: 'Format', who: 'Who can come' },
+        via: 'via {provider}',
+        expectKicker: { evening: '~/the-evening', day: '~/the-day' },
+        expectTitle: 'What to expect.', theEvening: 'The evening', theDay: 'The day',
+        goodFit: 'Good fit if you', program: 'Program',
+        registerKicker: '~/register', registerSelect: 'Apply for a spot.', registerSignup: 'Sign up.',
+        nextSteps: 'What happens next',
+        recapKicker: '~/previously', recapTitle: 'It’s going to be awesome.',
+        recapLead: 'Don’t take our word for it. This is what our last evenings looked like.',
+        photosKicker: '~/photos', photosTitle: 'How it went.',
+        photosRegion: 'Photos from past events', prevPhotos: 'Previous photos', nextPhotos: 'Next photos',
+        allPast: 'All past events →', tookPlace: 'Took place on {date}.',
+        formUnavailable: 'The form could not be loaded. Please try again later or write to info@codingforchange.com.',
+        metaTitle: 'Events – Coding for Change',
+        metaDescription: 'Company evenings, talks, hackathons and community nights in Munich – some open to all students, some to members.',
     },
     team: {
         title: 'The people behind Coding for Change', subtitle: '~/team',
@@ -840,7 +923,7 @@ const en: Translations = {
         pages: 'Pages', info: 'Information',
         home: 'Home', projects: 'Projects', team: 'Team', blog: 'Blog',
         partners: 'Partners', join: 'Join', contact: 'Contact', qa: 'Q&A', ngos: 'For NGOs',
-        techtour: 'Munich TechTour',
+        events: 'Events', techtour: 'Munich TechTour',
         privacy: 'Privacy', imprint: 'Imprint', cookieSettings: 'Cookie settings',
     },
     forms: {
@@ -1252,12 +1335,56 @@ const de: Translations = {
         kickerPress: '~/presse',
     },
     events: {
-        title: 'Events', subtitle: 'Workshops, Hackathons & Mehr',
-        intro: 'Nimm an unseren kommenden Events teil oder schau dir an, was wir bisher erlebt haben!',
-        upcoming: 'Kommende Events', past: 'Vergangene Events',
-        emptyTitle: 'Aktuell kein Event',
-        emptyText: 'Du hast eine Idee für ein Event? Lass uns reden.',
+        kicker: '~/events', title: 'Events',
+        intro: 'Firmenabende, Talks und Community-Abende in München. Manche sind offen für alle Studierenden, manche nur für Mitglieder.',
+        heroAlt: 'Studierende jubeln beim Mario-Kart-Turnier bei CHECK24',
+        heroCaption: 'Mario-Kart-Turnier bei CHECK24, August 2026',
+        upcoming: 'Demnächst.', filterLabel: 'Events filtern',
+        filters: { all: 'Alle', company: 'Firmenabende', talk: 'Talks', community: 'Community' },
+        openOnly: 'Nur offen für alle',
+        noneForFilter: 'In dieser Kategorie steht gerade nichts an.',
+        pastKicker: '~/vergangene-events', past: 'Was wir bisher gemacht haben.',
+        emptyTitle: 'Gerade steht nichts an',
+        emptyText: 'Neue Events sind in Planung. Du hast eine Idee für eins? Lass uns reden.',
         emptyCta: 'Kontakt aufnehmen',
+        nextUp: 'Als Nächstes',
+        categories: { company: 'Firmenabend', talk: 'Talk', community: 'Community', series: 'Event-Reihe' },
+        audience: { everyone: 'Offen für alle', students: 'Offen für alle Studierenden', members: 'Nur für Mitglieder' },
+        audienceFact: { everyone: 'Alle', students: 'Alle Studierenden', members: 'Nur Mitglieder' },
+        evenings: '{n} Abende', evening: '1 Abend', spots: '{n} Plätze',
+        status: {
+            selectOpen: 'Bewerbung offen', signupOpen: 'Anmeldung offen', externalOpen: 'Anmeldung offen',
+            soon: 'Öffnet bald',
+            selectClosed: 'Bewerbung geschlossen', signupClosed: 'Anmeldung geschlossen',
+            externalClosed: 'Anmeldung geschlossen',
+        },
+        applyUntil: 'Bewerben bis *{date}*', signupUntil: 'Anmelden bis *{date}*', hearBack: 'Rückmeldung bis *{date}*',
+        noApplication: 'Keine Bewerbung nötig', confirmedNow: 'Platz *sofort* bestätigt',
+        providerConfirms: '{provider} bestätigt deinen Platz sofort',
+        opensSelect: 'Bewerbung ab *{date}*', opensSignup: 'Anmeldung ab *{date}*', opensExternal: 'Anmeldung ab *{date}*',
+        cta: {
+            apply: 'Bewerben →', signup: 'Anmelden →', details: 'Details →',
+            applyNow: 'Jetzt bewerben', signupNow: 'Anmelden', recap: 'Rückblick →',
+            recapPhotos: 'Rückblick und Fotos →',
+        },
+        register: { luma: 'Auf Luma anmelden ↗', 'google-forms': 'Über Google Forms anmelden ↗', other: 'Anmelden ↗' },
+        providers: { luma: 'Luma', 'google-forms': 'Google Forms', other: '' },
+        back: '← Alle Events',
+        facts: { when: 'Wann', where: 'Wo', format: 'Format', who: 'Wer kann kommen' },
+        via: 'über {provider}',
+        expectKicker: { evening: '~/der-abend', day: '~/der-tag' },
+        expectTitle: 'Was dich erwartet.', theEvening: 'Der Abend', theDay: 'Der Tag',
+        goodFit: 'Passt zu dir, wenn du', program: 'Ablauf',
+        registerKicker: '~/anmeldung', registerSelect: 'Bewirb dich für einen Platz.', registerSignup: 'Melde dich an.',
+        nextSteps: 'Wie es weitergeht',
+        recapKicker: '~/bisher', recapTitle: 'Es wird großartig.',
+        recapLead: 'Glaub nicht nur uns. So sahen unsere letzten Abende aus.',
+        photosKicker: '~/fotos', photosTitle: 'So war es.',
+        photosRegion: 'Fotos von vergangenen Events', prevPhotos: 'Vorherige Fotos', nextPhotos: 'Nächste Fotos',
+        allPast: 'Alle vergangenen Events →', tookPlace: 'Hat am {date} stattgefunden.',
+        formUnavailable: 'Das Formular konnte nicht geladen werden. Versuch es später noch einmal oder schreib an info@codingforchange.com.',
+        metaTitle: 'Events – Coding for Change',
+        metaDescription: 'Firmenabende, Talks, Hackathons und Community-Abende in München – manche offen für alle Studierenden, manche für Mitglieder.',
     },
     team: {
         title: 'Die Menschen hinter Coding for Change', subtitle: '~/team',
@@ -1498,7 +1625,7 @@ const de: Translations = {
         pages: 'Seiten', info: 'Informationen',
         home: 'Startseite', projects: 'Projekte', team: 'Team', blog: 'Blog',
         partners: 'Partner', join: 'Mitmachen', contact: 'Kontakt', qa: 'F&A', ngos: 'Für NGOs',
-        techtour: 'Munich TechTour',
+        events: 'Events', techtour: 'Munich TechTour',
         privacy: 'Datenschutz', imprint: 'Impressum', cookieSettings: 'Cookie-Einstellungen',
     },
     forms: {

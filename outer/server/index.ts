@@ -168,8 +168,8 @@ app.get('/sitemap.xml', async (req, res) => {
     const ORIGIN = 'https://codingforchange.com';
     const today = new Date().toISOString().slice(0, 10);
 
-    // Projects drive both a list page and per-item detail pages;
-    // events + sponsors only gate their own list page (no detail routes).
+    // Projects and events drive both a list page and per-item detail pages;
+    // sponsors only gate their own list page (no detail routes).
     const [projects, events, sponsors, techTour] = await Promise.all([
         cmsDocs('projects'),
         cmsDocs('events'),
@@ -213,6 +213,13 @@ app.get('/sitemap.xml', async (req, res) => {
         .filter((p) => p.slug)
         .forEach((p) =>
             add(`/projects/${encodeURIComponent(p.slug)}`, '0.7', isoDate(p.updatedAt))
+        );
+    // An event's page (/events/<slug>); one with a page of its own (the
+    // TechTour) only redirects there, so it is left out.
+    (events || [])
+        .filter((e) => e.slug && !(e.customDesign && e.customPage))
+        .forEach((e) =>
+            add(`/events/${encodeURIComponent(e.slug)}`, '0.6', isoDate(e.updatedAt))
         );
 
     const urls = entries

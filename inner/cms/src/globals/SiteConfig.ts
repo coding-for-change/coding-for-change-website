@@ -87,6 +87,20 @@ export const SiteConfig: GlobalConfig = {
       },
     },
     {
+      // Whether "Events" is in the navigation and the footer. A switch, not
+      // "as soon as there is an event", so the team can enter the events
+      // (and their photos) first and put the page in the menu when it is
+      // ready. /events and the event pages work either way.
+      name: 'showEventsInNav',
+      type: 'checkbox',
+      label: 'Show Events in the navigation',
+      defaultValue: false,
+      admin: {
+        description:
+          'Puts "Events" in the top navigation and the footer. The page /events is reachable either way; switch this on once the events in it are ready. Takes effect on the next page load – no deploy needed.',
+      },
+    },
+    {
       // Which audience the homepage speaks to. The site has two front doors:
       // the regular partner-oriented page (NGOs book a first talk), and a
       // student-oriented page for the membership application round, which

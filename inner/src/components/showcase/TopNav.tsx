@@ -96,11 +96,14 @@ const TopNav: React.FC = () => {
     const sectionLinks: { id: string; label: string }[] = [];
 
     // Contact sits in the footer, Join is the button on the right, and an
-    // event like the TechTour is announced in the homepage hero.
+    // event like the TechTour is announced in the homepage hero. Events shows
+    // once it is switched on (Site Configuration → Show Events in the navigation).
+    const eventsListed = Boolean(siteConfig.showEventsInNav);
     const pageLinks: { to: string; label: string }[] = [
         { to: '/projects', label: t.nav.projects },
         { to: '/ngos', label: t.nav.ngos },
         { to: '/partners', label: t.nav.partners },
+        ...(eventsListed ? [{ to: '/events', label: t.nav.events }] : []),
         { to: '/team', label: t.nav.team },
     ];
 
