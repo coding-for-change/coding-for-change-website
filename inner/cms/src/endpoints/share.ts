@@ -111,6 +111,23 @@ const body = async (req: PayloadRequest): Promise<Record<string, unknown>> => {
   }
 };
 
+/**
+ * The host's logo for the page's bar (TechTour → Company visits → Logo), as a
+ * path on this origin – the page's CSP allows images from here only. Read
+ * with the visitor's own access, so a logo the media library keeps private
+ * (which their browser could not load either) is left out.
+ */
+async function logoOf(req: PayloadRequest, id: number | null): Promise<{ url: string; alt: string } | null> {
+  if (id == null) return null;
+  const media = (await req.payload
+    .findByID({ collection: 'media', id, depth: 0, overrideAccess: false, req })
+    .catch(() => null)) as { url?: string | null; alt?: string | null; sizes?: { thumbnail?: { url?: string | null } } } | null;
+  const url = media?.sizes?.thumbnail?.url || media?.url;
+  if (!url) return null;
+  const { pathname, search } = new URL(url, 'http://local');
+  return { url: pathname + search, alt: media?.alt?.trim() || '' };
+}
+
 const notUsable = () => json({ error: 'This link does not work any more.' }, 404);
 const signedOut = () => json({ error: 'Please sign in again.' }, 401);
 
@@ -145,6 +162,7 @@ const page: Endpoint = {
           expiresAt: ctx.expiresAt,
           email: ctx.email,
           rows: view.rows,
+          hostLogo: await logoOf(req, view.evening.logo),
           rating: ctx.link.rating === true,
           waitlist: ctx.link.waitlist === true,
           movingUp: view.moveUpUntil != null && view.moveUpUntil.getTime() > Date.now(),
@@ -339,8 +357,14 @@ const cv: Endpoint = {
   },
 };
 
-/** Who the page's filter shows – the same views as its All / Open / Admitted / Waitlist / Declined. */
-const VIEWS = new Set(['all', 'open', 'admitted', 'waitlisted', 'declined']);
+/** Who the page's tabs show (Open / Invited / Waitlist / No), or everyone – and what the ZIP is called after. */
+const VIEWS = new Map([
+  ['all', ''],
+  ['open', 'open'],
+  ['admitted', 'invited'],
+  ['waitlisted', 'waitlist'],
+  ['declined', 'no'],
+]);
 /** What a file name in the ZIP (or the ZIP's own) may not contain on any system. */
 const fileSafe = (s: string) => s.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
 
@@ -393,7 +417,7 @@ const cvs: Endpoint = {
       )
     ).filter((e): e is ZipEntry => e !== null);
     if (!entries.length) return back();
-    const zipName = `CVs ${fileSafe(ctx.link.title)}${view === 'all' ? '' : ` – ${view}`}.zip`;
+    const zipName = `CVs ${fileSafe(ctx.link.title)}${view === 'all' ? '' : ` – ${VIEWS.get(view)}`}.zip`;
     return new Response(zipStream(entries), {
       headers: {
         ...PRIVATE,
