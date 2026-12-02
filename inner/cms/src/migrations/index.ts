@@ -63,6 +63,7 @@ import * as migration_20261127_130554_payload_3_90 from './20261127_130554_paylo
 import * as migration_20261130_130033_events_template from './20261130_130033_events_template';
 import * as migration_20261201_170000_team_project_split from './20261201_170000_team_project_split';
 import * as migration_20261201_182519_site_config_events_nav from './20261201_182519_site_config_events_nav';
+import * as migration_20261202_105243_events_short_title from './20261202_105243_events_short_title';
 
 export const migrations = [
   {
@@ -388,6 +389,11 @@ export const migrations = [
   {
     up: migration_20261201_182519_site_config_events_nav.up,
     down: migration_20261201_182519_site_config_events_nav.down,
-    name: '20261201_182519_site_config_events_nav'
+    name: '20261201_182519_site_config_events_nav',
+  },
+  {
+    up: migration_20261202_105243_events_short_title.up,
+    down: migration_20261202_105243_events_short_title.down,
+    name: '20261202_105243_events_short_title'
   },
 ];

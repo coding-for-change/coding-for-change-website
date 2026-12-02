@@ -74,8 +74,7 @@
 .ev .ev-btn:focus-visible,
 .ev .ev-chip:focus-visible,
 .ev .ev-arrow:focus-visible,
-.ev .ev-photos__track:focus-visible,
-.ev .ev-check input:focus-visible {
+.ev .ev-photos__track:focus-visible {
     outline: 2px solid var(--ev-petrol);
     outline-offset: 2px;
 }
@@ -214,26 +213,6 @@
     background: var(--ev-ink);
     border-color: var(--ev-ink);
 }
-.ev .ev-filters__rule {
-    width: 1px;
-    height: 24px;
-    margin: 0 4px;
-    background: var(--ev-line);
-}
-.ev .ev-check {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 40px;
-    font-size: 14.5px;
-    cursor: pointer;
-}
-.ev .ev-check input {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--ev-petrol);
-}
 
 .ev .ev-none {
     margin: 32px 0 0;
@@ -273,7 +252,7 @@
 .ev .ev-row {
     /* The space to the next row is padding (not the global li margin), and
        the rail reaches through it, so the line has no breaks. */
-    --ev-row-gap: 32px;
+    --ev-row-gap: 16px;
     display: grid;
     grid-template-columns: 92px 32px minmax(0, 1fr);
     margin: 0;
@@ -299,6 +278,21 @@
     font-weight: 500;
     line-height: 1;
     letter-spacing: -0.036em;
+    white-space: nowrap;
+}
+/* Under the date of the next event. */
+.ev .ev-row__next {
+    align-self: flex-start;
+    margin-top: 8px;
+    padding: 3px 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--cfc-paper);
+    background: var(--ev-petrol);
+    border-radius: 999px;
+    text-transform: uppercase;
     white-space: nowrap;
 }
 .ev .ev-row--past .ev-row__big {
@@ -351,11 +345,10 @@
     display: none;
 }
 
-/* ---- Card: picture | what | status and button ---- */
+/* ---- Card: picture | kind, title and facts; at its foot the status and button ---- */
 .ev .ev-card {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr) 270px;
-    min-height: 212px;
+    grid-template-columns: 200px minmax(0, 1fr);
     overflow: hidden;
     background: #ffffff;
     border: 1px solid var(--ev-border);
@@ -390,7 +383,7 @@
 }
 .ev .ev-card__media--logo img {
     position: static;
-    width: 150px;
+    width: 140px;
     max-width: 100%;
     height: auto;
     max-height: 88px;
@@ -411,27 +404,32 @@
     height: 30px;
     opacity: 0.55;
 }
-.ev .ev-card__info {
+.ev .ev-card__body {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 9px;
     min-width: 0;
-    padding: 22px 24px;
+    padding: 20px 26px 18px;
 }
+/* Over the title: the kind and a pill before the event, kind · context after it. */
 .ev .ev-card__tags {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    height: 22px;
 }
 .ev .ev-card__type,
 .ev .ev-card__kicker {
     margin: 0;
     font-family: var(--font-mono);
     font-size: 12.5px;
+    line-height: 22px;
     color: var(--ev-petrol);
+    white-space: nowrap;
+}
+.ev .ev-card__kicker {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .ev .ev-card__kicker--phone {
     display: none;
@@ -440,11 +438,13 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 3px 9px;
+    padding: 2px 9px;
     font-size: 12.5px;
+    line-height: 1.4;
     color: var(--cfc-petrol-deep);
     background: var(--ev-green-bg);
     border-radius: 999px;
+    white-space: nowrap;
 }
 .ev .ev-pill--members {
     color: var(--cfc-paper);
@@ -457,19 +457,16 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.ev .ev-pill--next {
-    font-weight: 500;
-    color: var(--cfc-paper);
-    background: var(--ev-petrol);
-}
+/* One line, so all cards are the same height; the short title is made for it. */
 .ev .ev-card__title {
-    margin: 0;
-    font-size: 22px;
+    margin: 10px 0 0;
+    font-size: 21px;
     font-weight: 500;
-    line-height: 1.2;
+    line-height: 1.25;
     letter-spacing: -0.02em;
-    overflow-wrap: break-word;
-    hyphens: auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .ev .ev-card__title a {
     color: inherit;
@@ -480,69 +477,83 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
 }
-.ev .ev-card__meta,
-.ev .ev-card__summary {
+.ev .ev-card__facts {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ev-text);
+}
+.ev .ev-card__facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     margin: 0;
-    font-size: 14.5px;
-    line-height: 1.5;
-    color: var(--ev-muted);
+    font-size: inherit;
 }
-.ev .ev-card__meta + .ev-card__summary {
-    margin-top: -9px;
+.ev .ev-fact__icon {
+    flex: none;
+    fill: none;
+    stroke: var(--ev-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
-.ev .ev-card__summary {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-.ev .ev-card__side {
+.ev .ev-card__foot {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 22px 24px;
-    border-left: 1px solid var(--ev-soft);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ev-soft);
 }
-.ev .ev-row--past .ev-card__side {
-    gap: 14px;
-    border-left-color: #dddcd3;
+.ev .ev-row--past .ev-card__foot {
+    border-top-color: #dddcd3;
 }
-.ev .ev-card__lines {
+.ev .ev-card__status {
     display: flex;
-    flex-direction: column;
-    gap: 3px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
     margin: 0;
     font-size: 14px;
     line-height: 1.4;
     color: var(--ev-text);
 }
-.ev .ev-card__lines b,
+.ev .ev-card__state {
+    display: block;
+    min-width: 0;
+}
+.ev .ev-card__status b,
 .ev .ev-regcard__lines b,
 .ev .ev-photos__cta b {
     font-weight: 500;
     color: var(--ev-ink);
 }
-.ev .ev-card__format {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.4;
-    color: var(--ev-text);
+.ev .ev-card__check {
+    flex: none;
+    fill: none;
+    stroke: var(--ev-petrol);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
-.ev .ev-card__logos {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    justify-content: start;
-    align-items: center;
-    gap: 12px 22px;
+.ev .ev-card__foot .ev-btn {
+    flex: none;
+    align-self: center;
+    padding: 9px 17px;
+    font-size: 14.5px;
 }
-.ev .ev-card__logos img {
-    display: block;
-    width: auto;
-    height: 18px;
-    max-width: 96px;
-    object-fit: contain;
+.ev .ev-card__foot .ev-btn--primary {
+    padding: 10px 18px;
 }
 
 /* ================================================================== */
@@ -1162,11 +1173,10 @@
         left: 7px;
     }
     .ev .ev-card {
-        grid-template-columns: 170px minmax(0, 1fr) 230px;
+        grid-template-columns: 170px minmax(0, 1fr);
     }
-    .ev .ev-card__info,
-    .ev .ev-card__side {
-        padding: 20px;
+    .ev .ev-card__body {
+        padding: 18px 20px 16px;
     }
     .ev .ev-head__grid {
         grid-template-columns: minmax(0, 1fr) 360px;
@@ -1238,10 +1248,6 @@
     .ev .ev-filters__chips {
         flex-wrap: nowrap;
     }
-    .ev .ev-filters__rule,
-    .ev .ev-check {
-        display: none;
-    }
     .ev .ev-timeline {
         margin-top: 20px;
     }
@@ -1249,7 +1255,7 @@
         margin-top: 24px;
     }
     .ev .ev-row {
-        --ev-row-gap: 34px;
+        --ev-row-gap: 18px;
         grid-template-columns: 22px minmax(0, 1fr);
         column-gap: 10px;
     }
@@ -1291,11 +1297,7 @@
     .ev .ev-card {
         display: flex;
         flex-direction: column;
-        min-height: 0;
         border-radius: 14px;
-    }
-    .ev .ev-row--past .ev-card {
-        border: 0;
     }
     .ev .ev-card__media {
         aspect-ratio: 2 / 1;
@@ -1306,12 +1308,8 @@
         border-right: 0;
         border-bottom: 1px solid var(--ev-soft);
     }
-    .ev .ev-card__media--logo img {
-        width: 140px;
-    }
-    .ev .ev-card__info {
-        gap: 4px;
-        padding: 12px 14px 0;
+    .ev .ev-card__body {
+        padding: 12px 14px 14px;
     }
     .ev .ev-card__tags {
         display: none;
@@ -1320,50 +1318,72 @@
     .ev .ev-card__kicker--phone {
         display: block;
         font-size: 11px;
+        line-height: 1.4;
+        white-space: normal;
     }
     .ev .ev-card__title {
-        margin-top: 2px;
+        display: -webkit-box;
+        margin-top: 6px;
         font-size: 16px;
         line-height: 1.25;
         letter-spacing: -0.0125em;
+        white-space: normal;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
     }
-    .ev .ev-card__meta {
+    /* "18:00 · Manex AI office · 25 spots", without the icons. */
+    .ev .ev-card__facts {
+        display: block;
+        margin-top: 4px;
         font-size: 12.5px;
+        color: var(--ev-muted);
     }
-    .ev .ev-card__summary {
+    .ev .ev-card__facts li {
+        display: inline;
+    }
+    .ev .ev-card__facts li + li::before {
+        content: '\00a0· ';
+    }
+    .ev .ev-fact__icon {
         display: none;
     }
-    .ev .ev-card__side {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
+    .ev .ev-card__foot {
         gap: 10px;
-        margin: 8px 14px 0;
-        padding: 10px 0 14px;
-        border-left: 0;
-        border-top: 1px solid var(--ev-soft);
+        min-height: 36px;
+        margin-top: 8px;
+        padding-top: 10px;
     }
-    .ev .ev-card__side .ev-status,
-    .ev .ev-card__format,
-    .ev .ev-card__logos {
-        display: none;
-    }
-    .ev .ev-card__lines {
-        gap: 0;
+    /* The status on two lines: "Sign-up open", then "until Wed, 16 Dec". */
+    .ev .ev-card__status {
+        align-items: flex-start;
+        gap: 7px;
         font-size: 12px;
     }
-    .ev .ev-card__side .ev-btn {
-        flex: none;
-        align-self: center;
-        margin-left: auto;
+    .ev .ev-card__status .ev-dot {
+        width: 7px;
+        height: 7px;
+        margin-top: 5px;
+    }
+    .ev .ev-card__check {
+        width: 12px;
+        height: 12px;
+        margin-top: 3px;
+    }
+    .ev .ev-card__sep {
+        display: none;
+    }
+    .ev .ev-card__detail {
+        display: block;
+    }
+    .ev .ev-card__foot .ev-btn {
         padding: 7px 13px;
         font-size: 13px;
     }
-    .ev .ev-card__side .ev-btn--primary {
+    .ev .ev-card__foot .ev-btn--primary {
         padding: 8px 14px;
     }
     /* The long label stays for screen readers. */
-    .ev .ev-card__side .ev-btn__long {
+    .ev .ev-card__foot .ev-btn__long {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -1371,25 +1391,8 @@
         clip: rect(0 0 0 0);
         white-space: nowrap;
     }
-    .ev .ev-card__side .ev-btn__short {
+    .ev .ev-card__foot .ev-btn__short {
         display: inline;
-    }
-    /* Past events: the button becomes a plain link under the title. */
-    .ev .ev-row--past .ev-card__side {
-        margin-top: 0;
-        padding-top: 4px;
-        border-top: 0;
-    }
-    .ev .ev-row--past .ev-card__side .ev-btn {
-        margin-left: 0;
-        padding: 0;
-        font-size: 13px;
-        border: 0;
-        text-decoration: underline;
-        text-underline-offset: 4px;
-    }
-    .ev .ev-row--past .ev-card__side .ev-btn:hover {
-        background: transparent;
     }
 
     /* An event's page */

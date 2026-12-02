@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { mediaUrl } from '../../api';
-import type { CmsEvent, CmsMedia } from '../../api/types';
+import type { CmsEvent } from '../../api/types';
 import { useLanguage } from '../../contexts/LanguageContext';
 import {
     CATEGORY,
@@ -17,7 +17,7 @@ import {
     timeRange,
     type EventFilter,
 } from '../../lib/events';
-import { Rich, listCta, statusLines, statusOf } from './eventCopy';
+import { listCta, listStatus } from './eventCopy';
 import ClosingCta from './ClosingCta';
 import './landing.css';
 import './events.css';
@@ -28,14 +28,45 @@ export interface EventsListProps {
     serverNow?: number;
 }
 
+type FactKind = 'time' | 'place' | 'spots';
+
+/** The small icons in front of a card's facts (hidden on phones). */
+const FactIcon: React.FC<{ kind: FactKind }> = ({ kind }) => (
+    <svg className="ev-fact__icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24">
+        {kind === 'time' && (
+            <>
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+            </>
+        )}
+        {kind === 'place' && (
+            <>
+                <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                <circle cx="12" cy="9.5" r="2.5" />
+            </>
+        )}
+        {kind === 'spots' && (
+            <>
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+                <path d="M16 4.5a3.5 3.5 0 0 1 0 7" />
+                <path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
+            </>
+        )}
+    </svg>
+);
+
 /**
  * /events: a timeline of what is coming up – soonest first, each with its
  * registration status and button – and below it everything we have done,
- * latest first. Chips filter the upcoming ones by kind, a tick hides the
- * members-only ones. Upcoming or past follows from the dates (lib/events.ts);
- * every row leads to the event's page, /events/<slug>, or its own page.
+ * latest first. Chips filter the upcoming ones by kind. Upcoming or past
+ * follows from the dates (lib/events.ts); every row leads to the event's
+ * page, /events/<slug>, or its own page.
  *
- * On a phone the date moves into a line above each card and the card stacks.
+ * Each card has one line of title (the short title, if there is one), so all
+ * cards are the same height; the facts and, at the bottom, the status with
+ * the button. On a phone the date moves into a line above each card and the
+ * card stacks.
  */
 const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
     const { t, locale } = useLanguage();
@@ -45,13 +76,10 @@ const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
         setNow(Date.now());
     }, []);
     const [filter, setFilter] = useState<EventFilter>('all');
-    const [openOnly, setOpenOnly] = useState(false);
 
     const { upcoming, past } = useMemo(() => splitEvents(events ?? [], now), [events, now]);
     const nextUpId = upcoming.find((ev) => !ev.dateText)?.id;
-    const shown = upcoming.filter(
-        (ev) => matchesFilter(ev, filter) && (!openOnly || ev.audience !== 'members')
-    );
+    const shown = upcoming.filter((ev) => matchesFilter(ev, filter));
 
     const evenings = (ev: CmsEvent) =>
         ev.type === 'series' && ev.sessions
@@ -63,25 +91,25 @@ const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
     const row = (ev: CmsEvent, i: number, list: CmsEvent[], isPast: boolean) => {
         const href = eventHref(ev);
         const reg = registrationOf(ev, now);
-        const status = isPast ? null : statusOf(reg, te);
-        const lines = isPast ? [] : statusLines(ev, reg, now, locale, te);
+        const status = listStatus(ev, reg, now, locale, te);
         const cta = listCta(ev, reg, te);
         const date = dateBlock(ev, locale, evenings(ev));
         const nextUp = !isPast && ev.id === nextUpId;
         const category = te.categories[CATEGORY[ev.type]];
         const image = mediaOf(ev.image);
         const logoCard = image && ev.imageKind === 'logo';
-        const meta = [timeRange(ev), ev.location, ev.spots ? fill(te.spots, { n: ev.spots }) : '']
-            .filter(Boolean)
-            .join(' · ');
+        const title = ev.shortTitle?.trim() || ev.title;
+        // Before the event: when, where, how many; after it: where.
+        const when = evenings(ev) || timeRange(ev);
+        const facts: { kind: FactKind; text: string }[] = [
+            { kind: 'time' as const, text: isPast ? '' : when },
+            { kind: 'place' as const, text: ev.location ?? '' },
+            { kind: 'spots' as const, text: !isPast && ev.spots ? fill(te.spots, { n: ev.spots }) : '' },
+        ].filter((f) => f.text);
         // The line over the title: the kind, and what tells this one apart.
         const audience = te.audience[ev.audience];
-        const aside =
-            evenings(ev) || (isPast ? ev.context : locale === 'de' ? audience : audience.toLowerCase());
+        const aside = evenings(ev) || (isPast ? ev.context : audience);
         const kicker = [category, aside].filter(Boolean).join(' · ');
-        const logos = isPast
-            ? (ev.logos ?? []).map(mediaOf).filter((m): m is CmsMedia => m !== null).slice(0, 4)
-            : [];
         const ctaClass = `ev-btn${nextUp && reg.state === 'open' ? ' ev-btn--primary' : ''}`;
         const ctaLink = cta.external ? (
             <a className={ctaClass} href={cta.href} target="_blank" rel="noopener noreferrer">
@@ -98,7 +126,16 @@ const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
             </a>
         ) : (
             <Link className={ctaClass} href={cta.href}>
-                {cta.label}
+                {cta.short ? (
+                    <>
+                        <span className="ev-btn__long">{cta.label}</span>
+                        <span className="ev-btn__short" aria-hidden="true">
+                            {cta.short}
+                        </span>
+                    </>
+                ) : (
+                    cta.label
+                )}
             </Link>
         );
 
@@ -113,6 +150,7 @@ const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
                     <span className="ev-row__top">{date.top}</span>
                     <span className="ev-row__big">{date.big}</span>
                     <span className="ev-row__bottom">{date.bottom}</span>
+                    {nextUp && <span className="ev-row__next">{te.nextUpBadge}</span>}
                 </div>
                 <div className="ev-row__rail" aria-hidden="true">
                     <span className="ev-row__dot" />
@@ -146,7 +184,7 @@ const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
                                 <span className="ev-mark ev-mark--big" />
                             )}
                         </Link>
-                        <div className="ev-card__info">
+                        <div className="ev-card__body">
                             {isPast ? null : (
                                 <div className="ev-card__tags">
                                     <span className="ev-card__type">{category}</span>
@@ -159,42 +197,58 @@ const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
                                         )}
                                         {audience}
                                     </span>
-                                    {nextUp && <span className="ev-pill ev-pill--next">{te.nextUp}</span>}
                                 </div>
                             )}
                             <p className={`ev-card__kicker${isPast ? '' : ' ev-card__kicker--phone'}`}>{kicker}</p>
                             <h3 className="ev-card__title">
-                                <Link href={href}>{ev.title}</Link>
+                                <Link href={href} title={title !== ev.title ? ev.title : undefined}>
+                                    {title}
+                                </Link>
                             </h3>
-                            {!isPast && meta && <p className="ev-card__meta">{meta}</p>}
-                            <p className="ev-card__summary">{ev.summary || ev.description}</p>
-                        </div>
-                        <div className="ev-card__side">
-                            {status && (
-                                <p className="ev-status">
-                                    <span className={`ev-dot ev-dot--${status.tone}`} aria-hidden="true" />
-                                    {status.label}
-                                </p>
+                            {facts.length > 0 && (
+                                <ul className="ev-card__facts">
+                                    {facts.map((f) => (
+                                        <li key={f.kind}>
+                                            <FactIcon kind={f.kind} />
+                                            {f.text}
+                                        </li>
+                                    ))}
+                                </ul>
                             )}
-                            {lines.length > 0 && (
-                                <p className="ev-card__lines">
-                                    {lines.map((line) => (
-                                        <span key={line}>
-                                            <Rich text={line} />
+                            <div className="ev-card__foot">
+                                {status ? (
+                                    <p className="ev-card__status">
+                                        {status.tone === 'past' ? (
+                                            <svg
+                                                className="ev-card__check"
+                                                aria-hidden="true"
+                                                width="14"
+                                                height="14"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path d="M20 6L9 17l-5-5" />
+                                            </svg>
+                                        ) : (
+                                            <span
+                                                className={`ev-dot${status.tone === 'open' ? '' : ` ev-dot--${status.tone}`}`}
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        <span className="ev-card__state">
+                                            <b>{status.label}</b>
+                                            {status.detail && (
+                                                <>
+                                                    <span className="ev-card__sep"> · </span>
+                                                    <span className="ev-card__detail">{status.detail}</span>
+                                                </>
+                                            )}
                                         </span>
-                                    ))}
-                                </p>
-                            )}
-                            {logos.length > 0 ? (
-                                <span className="ev-card__logos">
-                                    {logos.map((logo) => (
-                                        <img key={logo.id} src={mediaUrl(logo, 'card') ?? undefined} alt={logo.alt || ''} />
-                                    ))}
-                                </span>
-                            ) : (
-                                isPast && ev.format && <p className="ev-card__format">{ev.format}</p>
-                            )}
-                            {ctaLink}
+                                    </p>
+                                ) : (
+                                    <span />
+                                )}
+                                {ctaLink}
+                            </div>
                         </div>
                     </article>
                 </div>
@@ -247,15 +301,6 @@ const EventsList: React.FC<EventsListProps> = ({ events, serverNow }) => {
                                                 </button>
                                             ))}
                                         </span>
-                                        <span className="ev-filters__rule" aria-hidden="true" />
-                                        <label className="ev-check">
-                                            <input
-                                                type="checkbox"
-                                                checked={openOnly}
-                                                onChange={(e) => setOpenOnly(e.target.checked)}
-                                            />
-                                            {te.openOnly}
-                                        </label>
                                     </div>
                                 )}
                             </div>

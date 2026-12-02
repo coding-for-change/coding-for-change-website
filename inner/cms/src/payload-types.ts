@@ -1212,7 +1212,14 @@ export interface Event {
   date?: string | null;
   time?: string | null;
   isUpcoming?: boolean | null;
+  /**
+   * On the event page, and on /events unless there is a short title.
+   */
   title: string;
+  /**
+   * Max. 50 characters, so every card on /events is one line and the same height. Empty = the title, cut after one line.
+   */
+  shortTitle?: string | null;
   /**
    * Fills in the defaults: company evenings, hackathons and event series register on our platform, talks and community nights through an external link; the photo slider of past events is on except for hackathons and event series. Everything stays changeable.
    */
@@ -1244,7 +1251,7 @@ export interface Event {
    */
   spots?: number | null;
   /**
-   * Under the title on /events, e.g. "Meet the team, hear what they build, then pizza with the engineers." Empty = the intro.
+   * Once it took place, on its card on /events after "Recap online": what it was about, in a few words, e.g. "we took on the CHECK24 team". Empty = just "Recap online".
    */
   summary?: string | null;
   /**
@@ -2358,6 +2365,7 @@ export interface EventsSelect<T extends boolean = true> {
   time?: T;
   isUpcoming?: T;
   title?: T;
+  shortTitle?: T;
   type?: T;
   context?: T;
   startsAt?: T;

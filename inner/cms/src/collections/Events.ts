@@ -94,7 +94,24 @@ export const Events: CollectionConfig = {
         {
           label: 'Event',
           fields: [
-            { name: 'title', type: 'text', required: true, localized: true },
+            {
+              name: 'title',
+              type: 'text',
+              required: true,
+              localized: true,
+              admin: { description: 'On the event page, and on /events unless there is a short title.' },
+            },
+            {
+              name: 'shortTitle',
+              type: 'text',
+              localized: true,
+              maxLength: 50,
+              label: 'Short title for /events',
+              admin: {
+                description:
+                  'Max. 50 characters, so every card on /events is one line and the same height. Empty = the title, cut after one line.',
+              },
+            },
             {
               name: 'type',
               type: 'select',
@@ -204,7 +221,7 @@ export const Events: CollectionConfig = {
               label: 'One line for the events list',
               admin: {
                 description:
-                  'Under the title on /events, e.g. "Meet the team, hear what they build, then pizza with the engineers." Empty = the intro.',
+                  'Once it took place, on its card on /events after "Recap online": what it was about, in a few words, e.g. "we took on the CHECK24 team". Empty = just "Recap online".',
               },
             },
           ],
@@ -493,7 +510,11 @@ export const Events: CollectionConfig = {
               relationTo: 'media',
               hasMany: true,
               label: 'Host logos',
+              // Not shown since the cards on /events were redesigned (Dec 2026):
+              // they name the hosts instead. Hidden rather than removed, so its
+              // column survives; drop it with the legacy date fields.
               admin: {
+                hidden: true,
                 description:
                   'For an event series: the hosts\' logos, shown on its row on /events once it took place (up to four).',
               },

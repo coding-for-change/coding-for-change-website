@@ -70,6 +70,8 @@ export interface CmsEvent {
     id: number;
     slug: string;
     title: string;
+    /** On /events instead of the title, at most 50 characters. */
+    shortTitle?: string | null;
     type: 'company-evening' | 'talk' | 'hackathon' | 'community' | 'series';
     /** Shown after the type: "hosted by Manex AI", "Changemaker Chats". */
     context?: string | null;
