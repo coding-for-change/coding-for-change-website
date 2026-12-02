@@ -1,0 +1,207 @@
+/* ------------------------------------------------------------------ */
+/* /events/manage (EventManage.tsx) – a registrant's own page for an    */
+/* event. Built from the event page's pieces in events.css (the back    */
+/* link, the card with its status strip and key facts, the buttons);    */
+/* what is its own is below, scoped under .ev.evm so it wins over       */
+/* events.css whatever the order of the chunks. App.css sets a global   */
+/* div { display: flex } – every div below sets its own display.        */
+/* ------------------------------------------------------------------ */
+
+.ev.evm {
+    --evm-red: #a12a1e;
+    display: block;
+    width: 100%;
+    color: var(--cfc-ink);
+    background: var(--cfc-paper);
+    font-family: var(--font-sans);
+}
+
+.ev.evm .evm-wrap {
+    max-width: 760px;
+    padding-top: 40px;
+    padding-bottom: 120px;
+}
+
+/* ---- Head: where the registration stands ---- */
+.ev.evm .evm-head {
+    display: block;
+    margin-top: 32px;
+}
+.ev.evm .evm-kicker {
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ev-petrol);
+}
+.ev.evm .evm-title {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 500;
+    line-height: 1.07;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+}
+.ev.evm .evm-lead {
+    margin: 16px 0 0;
+    max-width: 620px;
+    font-size: 17.5px;
+    line-height: 1.6;
+    color: var(--ev-text);
+}
+.ev.evm .evm-lead b {
+    font-weight: 500;
+    color: var(--ev-ink);
+    white-space: nowrap;
+}
+.ev.evm .evm-lead a,
+.ev.evm .evm-error a {
+    color: inherit;
+    text-underline-offset: 3px;
+}
+
+/* ---- The card: the event and its status, when and where, cancelling ---- */
+.ev.evm .evm-card {
+    margin-top: 36px;
+}
+.ev.evm .evm-card__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+}
+.ev.evm .evm-card .ev-info__status {
+    flex: none;
+}
+
+.ev.evm .evm-cancel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 22px 20px;
+    border-top: 1px solid var(--ev-soft);
+}
+
+/* The short-notice rule: a quiet line under the button … */
+.ev.evm .evm-note {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ev-text);
+}
+.ev.evm .evm-note b {
+    font-weight: 500;
+    color: var(--ev-ink);
+    white-space: nowrap;
+}
+
+/* … and a box of its own above it within the 36 hours. */
+.ev.evm .evm-late {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: #4d3a1f;
+    background: #fcefd9;
+    border: 1px solid #efd2a3;
+    border-radius: 12px;
+}
+.ev.evm .evm-late__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #8a4b00;
+}
+
+/* ---- Buttons (on top of .ev-btn) ---- */
+.ev.evm .evm-btn {
+    cursor: pointer;
+}
+.ev.evm .evm-btn.evm-btn--quiet {
+    background: #ffffff;
+    border-color: var(--ev-hollow);
+}
+.ev.evm .evm-btn.evm-btn--quiet:hover:not(:disabled) {
+    background: #f7f6f1;
+}
+.ev.evm .evm-btn.evm-btn--danger,
+.ev.evm .evm-btn.evm-btn--danger:hover {
+    font-weight: 500;
+    color: #ffffff;
+    background: var(--evm-red);
+    border-color: var(--evm-red);
+}
+.ev.evm .evm-btn.evm-btn--danger:hover:not(:disabled) {
+    background: #861f15;
+    border-color: #861f15;
+}
+.ev.evm .evm-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* ---- "Are you sure", in place of the button ---- */
+.ev.evm .evm-ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    padding: 14px 16px;
+    background: #fbf1ef;
+    border: 1px solid #ebc9c3;
+    border-radius: 12px;
+}
+.ev.evm .evm-ask__text {
+    flex: 1 1 220px;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+}
+.ev.evm .evm-ask__text b {
+    font-weight: 500;
+}
+.ev.evm .evm-ask__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ev.evm .evm-error {
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    background: #f7f6f1;
+    border-left: 3px solid var(--evm-red);
+}
+
+/* ---- Phones and small tablets, with the event pages ---- */
+@media (max-width: 900px) {
+    .ev.evm .evm-wrap {
+        padding-top: 24px;
+        padding-bottom: 72px;
+    }
+    .ev.evm .evm-head {
+        margin-top: 24px;
+    }
+    .ev.evm .evm-title {
+        font-size: 32px;
+        letter-spacing: -0.03em;
+    }
+    .ev.evm .evm-lead {
+        font-size: 16.5px;
+    }
+    .ev.evm .evm-card {
+        margin-top: 24px;
+    }
+    .ev.evm .evm-cancel {
+        padding: 16px;
+    }
+}
