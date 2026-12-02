@@ -144,6 +144,9 @@ async function scopeOf(payload: Payload, link: ShareLinkDoc, req?: PayloadReques
 
 const inScope = (scope: Scope, s: SubmissionDoc): boolean => {
   if (!consentedToSharing(s)) return false;
+  // An event's own form has nothing to pick (lib/share/evening.ts): everyone
+  // who registered through it – the form itself is checked by the caller.
+  if (!scope.evening.field) return true;
   const recorded = s.choiceKeys?.[scope.evening.field];
   if (Array.isArray(recorded)) return recorded.includes(scope.evening.option);
   const answer = (s.submissionData ?? []).find((kv) => kv.field === scope.evening.field)?.value ?? '';
