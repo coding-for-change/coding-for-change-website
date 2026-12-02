@@ -2,10 +2,11 @@ import { pickedKeys, type OptionRow } from '../../lib/choiceKeys';
 import { REVIEW_STATUSES } from '../../fields/review';
 
 /**
- * What the review workspace (/admin/review) shows, worked out from the raw
- * REST documents: the person, their answers in the form's order and under the
- * form's labels, their other submissions (same email, any form) and, for a
- * multi-select such as the TechTour evenings, the keys they picked.
+ * What the review workspace (/admin/review, /admin/event-applications) shows,
+ * worked out from the raw REST documents: the person, their answers in the
+ * form's order and under the form's labels, their other submissions (same
+ * email, any form) and, for a multi-select such as the TechTour evenings, the
+ * keys they picked. Which view a form belongs to is in scope.ts.
  */
 
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number]['value'];
