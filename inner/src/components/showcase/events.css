@@ -903,21 +903,28 @@
     display: grid;
     grid-template-columns: 18px minmax(0, 1fr);
     gap: 12px;
+    /* The space to the next step is padding (not the global li margin), so
+       the line below reaches the next dot. */
+    margin: 0;
     padding-bottom: 16px;
 }
 .ev .ev-next__steps li:last-child {
     padding-bottom: 0;
 }
+/* The line runs from this dot's centre to the next one's, under both dots,
+   so it meets each ring without a gap or a notch. */
 .ev .ev-next__steps li:not(:last-child)::before {
     content: '';
     position: absolute;
     left: 8px;
-    top: 18px;
-    bottom: 0;
+    top: 12px;
+    bottom: -12px;
     width: 2px;
     background: var(--ev-line);
 }
 .ev .ev-next__dot {
+    /* Positioned and after the line, so it is drawn over it. */
+    position: relative;
     box-sizing: border-box;
     width: 18px;
     height: 18px;
