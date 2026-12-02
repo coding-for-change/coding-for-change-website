@@ -248,7 +248,7 @@ export interface WaitlistSignup {
   createdAt: string;
 }
 /**
- * One private link per TechTour evening for its host company. The contacts listed sign in with a code sent to their address, see the registrations for that evening from everyone who agreed to it (name, CV, other answers – never the email address) and admit or decline each person – with "Waitlist" ticked, also put them on a waitlist. The link expires on its own; tick "Blocked" to stop it at once. Every sign-in, CV opened and decision is listed under "Host link activity".
+ * One private link per TechTour evening – or per event with its own registration form – for its host company. The contacts listed sign in with a code sent to their address, see the registrations for that evening from everyone who agreed to it (name, CV, other answers – never the email address) and admit or decline each person – with "Waitlist" ticked, also put them on a waitlist. The link expires on its own; tick "Blocked" to stop it at once. Every sign-in, CV opened and decision is listed under "Host link activity".
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "share-links".
@@ -260,7 +260,7 @@ export interface ShareLink {
    */
   title: string;
   /**
-   * The host sees everyone who registered for this evening.
+   * The host sees everyone who registered for this evening – for an event with its own registration form, everyone who registered through that form.
    */
   option: string;
   /**
@@ -292,7 +292,7 @@ export interface ShareLink {
    */
   waitlistUntil?: string | null;
   /**
-   * The registration form – the one titled "techtour" unless you pick another.
+   * The registration form – the one titled "techtour" unless you pick another. For an event: its own registration form, filled in on save.
    */
   form?: (number | null) | Form;
   token?: string | null;
