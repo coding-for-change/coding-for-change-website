@@ -17,7 +17,7 @@ import {
     whenParts,
     type RecapPhoto,
 } from '../../lib/events';
-import { Rich, statusLines, statusOf } from './eventCopy';
+import { Rich, providerName, statusLines, statusOf } from './eventCopy';
 import './landing.css';
 import './events.css';
 
@@ -27,15 +27,6 @@ export interface EventPageProps {
     events?: CmsEvent[] | null;
     serverNow?: number;
 }
-
-/** Parts of a line with " · " between them; a line never starts with the dot. */
-const dotted = (parts: React.ReactNode[]) =>
-    parts.map((part, i) => (
-        <React.Fragment key={i}>
-            {i > 0 && <>&nbsp;· </>}
-            {part}
-        </React.Fragment>
-    ));
 
 /**
  * The "What to expect" text from the CMS: an empty line starts a new
@@ -101,7 +92,7 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
     const past = isPastEvent(ev, now);
     const reg = registrationOf(ev, now);
     const status = statusOf(reg, te);
-    const lines = statusLines(ev, reg, now, locale, te);
+    const lines = statusLines(ev, reg, now, locale, te, true);
     const category = te.categories[CATEGORY[ev.type]];
     const day = ev.type === 'hackathon';
     const form = ev.form && typeof ev.form === 'object' ? (ev.form as CmsFormDoc) : null;
@@ -138,31 +129,29 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
     const kicker = [category, ev.context || evenings].filter(Boolean).join(' · ');
     const image = mediaOf(ev.image);
     const kind = ev.imageKind ?? 'photo';
-    const who: React.ReactNode[] = [te.audienceFact[ev.audience]];
-    if (ev.spots) {
-        who.push(
-            <span key="spots" className="ev-nowrap">
-                {fill(te.spots, { n: ev.spots })}
-            </span>
-        );
-    }
+    const provider = providerName(ev, te);
+    const who = [
+        te.audienceFact[ev.audience],
+        ev.spots ? fill(te.spots, { n: ev.spots }) : provider ? fill(te.via, { provider }) : '',
+    ]
+        .filter(Boolean)
+        .join(', ');
     const when = whenParts(ev, locale);
     const facts: { label: string; value: React.ReactNode }[] = [
         {
             label: te.facts.when,
             // A line may break before the time, never inside "10:00–20:00".
-            value: when.time
-                ? dotted([
-                      when.date,
-                      <span key="time" className="ev-nowrap">
-                          {when.time}
-                      </span>,
-                  ])
-                : when.date,
+            value: when.time ? (
+                <>
+                    {when.date}, <span className="ev-nowrap">{when.time}</span>
+                </>
+            ) : (
+                when.date
+            ),
         },
         { label: te.facts.where, value: ev.location },
         { label: te.facts.format, value: ev.format ?? '' },
-        { label: te.facts.who, value: who.length > 0 ? dotted(who) : '' },
+        { label: te.facts.who, value: who },
     ].filter((f) => f.value);
     const goodFit = (ev.goodFit ?? []).map((g) => g.text?.trim()).filter(Boolean) as string[];
     const program = (ev.program ?? []).filter((p) => p.time?.trim() || p.item?.trim());
@@ -201,7 +190,7 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
         ));
 
     // The strip at the top of the head's card: the button, then the status
-    // and what comes next ("Sign up until *Wed, 3 Feb* · spot confirmed …").
+    // and its lines in one row, " · " between them.
     const strip = past
         ? { tone: 'closed', label: fill(te.tookPlace, { date: when.date }), lines: [] as string[] }
         : status && { tone: status.tone, label: status.label, lines };

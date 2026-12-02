@@ -11,8 +11,8 @@ import {
 
 /**
  * The words /events and the event pages put around an event's registration:
- * its status ("Applications open"), what follows it ("Apply until Thu,
- * 10 Dec") and where its button goes. Shared so the list and the page always
+ * its status ("Applications open"), the lines under it ("Apply until Mon,
+ * 11 Jan") and where its button goes. Shared so the list and the page always
  * say the same.
  */
 
@@ -50,32 +50,31 @@ export const providerName = (ev: CmsEvent, te: EventWords): string =>
     ev.registrationMode === 'external' ? te.providers[ev.provider ?? 'other'] ?? '' : '';
 
 /**
- * What follows the status in the head of an event's page, each a translation
- * with `*bold*` parts, all on one line after " · ": "Sign up until *Wed,
- * 3 Feb* · spot confirmed *right away*". A second part continues the
- * sentence (the `…Next` wordings, lower case in English).
+ * The lines under the status, each a translation with `*bold*` parts. On the
+ * event page (`long`) an external link says who confirms the spot ("Luma
+ * confirms your spot right away").
  */
 export const statusLines = (
     ev: CmsEvent,
     reg: Registration,
     now: number,
     locale: EventLocale,
-    te: EventWords
+    te: EventWords,
+    long = false
 ): string[] => {
     const day = (d: Date) => formatDay(d, locale);
     const lines: (string | false | null)[] = [];
     if (reg.state === 'open') {
         if (reg.wording === 'select') {
             lines.push(reg.deadline && fill(te.applyUntil, { date: day(reg.deadline) }));
-            lines.push(
-                reg.responseBy && fill(reg.deadline ? te.hearBackNext : te.hearBack, { date: day(reg.responseBy) })
-            );
+            lines.push(reg.responseBy && fill(te.hearBack, { date: day(reg.responseBy) }));
         } else if (reg.wording === 'signup') {
             lines.push(reg.deadline && fill(te.signupUntil, { date: day(reg.deadline) }));
-            lines.push(reg.deadline ? te.confirmedNowNext : te.confirmedNow);
+            lines.push(te.confirmedNow);
         } else {
             const provider = providerName(ev, te);
-            lines.push(provider ? fill(te.noApplicationVia, { provider }) : te.noApplication);
+            lines.push(te.noApplication);
+            lines.push(long && provider ? fill(te.providerConfirms, { provider }) : te.confirmedNow);
         }
     } else if (reg.state === 'soon' && reg.opensAt) {
         const template =
