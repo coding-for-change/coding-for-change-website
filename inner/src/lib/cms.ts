@@ -1,5 +1,12 @@
 import 'server-only';
-import type { CmsBlogPost, CmsEvent, CmsProject, MemberOnboardingView, TechTourManageView } from '@/api/types';
+import type {
+    CmsBlogPost,
+    CmsEvent,
+    CmsProject,
+    EventManageView,
+    MemberOnboardingView,
+    TechTourManageView,
+} from '@/api/types';
 
 // Server-side CMS fetching. Unlike the browser client (`@/api/client`, which
 // hits the relative `/api` proxied by the outer Express server), server
@@ -119,6 +126,16 @@ export async function fetchTechTourManage(
     locale = 'en'
 ): Promise<TechTourManageView | null> {
     return getJson<TechTourManageView>(buildUrl('techtour/manage', { token, locale }));
+}
+
+/**
+ * A registrant's own view of their registration through an event's own form,
+ * behind the link in its confirmation mail (/events/manage). Null for a token
+ * that opens nothing – or when the CMS cannot be reached; the page says the
+ * same to both.
+ */
+export async function fetchEventManage(token: string, locale = 'en'): Promise<EventManageView | null> {
+    return getJson<EventManageView>(buildUrl('events/manage', { token, locale }));
 }
 
 /** Payload's session cookie (cookiePrefix "payload"), set by the CMS on sign-in. */

@@ -152,6 +152,24 @@ export interface Translations {
         allPast: string; tookPlace: string;
         formUnavailable: string;
         metaTitle: string; metaDescription: string;
+        /**
+         * /events/manage – the link in the confirmation mail of an event's own
+         * form: where the registration stands, and cancelling it.
+         * "Hi {name}, …" loses the greeting when the form asks for no name.
+         * {email} is our address, {when} short notice's start ("Wed, 16 Dec,
+         * 06:00", from `when`), {date} a day; `*…*` is bold.
+         */
+        manage: {
+            metaTitle: string; back: string; kicker: string; sent: string;
+            titleIn: string; titleWaitlist: string; titleReview: string; titleRegistered: string;
+            leadIn: string; leadWaitlist: string; leadReview: string; leadDeciding: string;
+            cancelledTitle: string; cancelledLead: string; overTitle: string; over: string;
+            badgeIn: string; badgeWaitlist: string; badgeReview: string; badgeRegistered: string;
+            badgeCancelled: string; badgeOver: string;
+            cancel: string; ask: string; askNote: string; keep: string; yesCancel: string; saving: string;
+            note: string; lateTitle: string; late: string; when: string;
+            error: string; invalidTitle: string; invalid: string;
+        };
     };
     team: { title: string; subtitle: string; intro: string; advisersTitle: string;
         /** Label of the logo strip: where the members have worked or studied. */
@@ -703,6 +721,43 @@ const en: Translations = {
         formUnavailable: 'The form could not be loaded. Please try again later or write to info@codingforchange.com.',
         metaTitle: 'Events – Coding for Change',
         metaDescription: 'Company evenings, talks, hackathons and community nights in Munich – some open to all students, some to members.',
+        manage: {
+            metaTitle: 'Your registration – Coding for Change',
+            back: '← Event page',
+            kicker: 'Your registration',
+            sent: 'sent {date}',
+            titleIn: 'Hi {name}, you’re in.',
+            titleWaitlist: 'Hi {name}, you’re on the waitlist.',
+            titleReview: 'Hi {name}, your application is in.',
+            titleRegistered: 'Hi {name}, you’re registered.',
+            leadIn: 'Nothing else to do – see you there!',
+            leadWaitlist: 'We’ll email you if a spot opens up.',
+            leadReview: 'You hear back by *{date}*.',
+            leadDeciding: 'We’ll email you as soon as it’s decided.',
+            cancelledTitle: 'You’ve cancelled.',
+            cancelledLead: 'Thanks for letting us know – we hope to see you at another event.',
+            overTitle: 'The event has started.',
+            over: 'You can’t cancel here any more. Questions? Write to us at {email}.',
+            badgeIn: 'You’re in',
+            badgeWaitlist: 'Waitlist',
+            badgeReview: 'In review',
+            badgeRegistered: 'Registered',
+            badgeCancelled: 'Cancelled on {date}',
+            badgeOver: 'Started',
+            cancel: 'Cancel my registration',
+            ask: 'Cancel your registration?',
+            askNote: 'You can’t undo this.',
+            keep: 'Stay registered',
+            yesCancel: 'Yes, cancel',
+            saving: 'Saving…',
+            note: 'Please cancel as early as you can. From *{when}* – less than 36 hours before the event – a cancellation counts as short notice and can lead to us blocking you from future events.',
+            lateTitle: 'The event starts in less than 36 hours.',
+            late: 'Cancelling now is at short notice and can lead to us blocking you from future events. If you really can’t come, please still cancel – that’s better than not showing up.',
+            when: '{day}, {time}',
+            error: 'That didn’t work. Please try again, or write to us at {email}.',
+            invalidTitle: 'This link doesn’t work.',
+            invalid: 'Please use the link from our email, or write to us at {email}.',
+        },
     },
     team: {
         title: 'The people behind Coding for Change', subtitle: '~/team',
@@ -1448,6 +1503,43 @@ const de: Translations = {
         formUnavailable: 'Das Formular konnte nicht geladen werden. Versuch es später noch einmal oder schreib an info@codingforchange.com.',
         metaTitle: 'Events – Coding for Change',
         metaDescription: 'Firmenabende, Talks, Hackathons und Community-Abende in München – manche offen für alle Studierenden, manche für Mitglieder.',
+        manage: {
+            metaTitle: 'Deine Anmeldung – Coding for Change',
+            back: '← Zur Eventseite',
+            kicker: 'Deine Anmeldung',
+            sent: 'gesendet am {date}',
+            titleIn: 'Hi {name}, du bist dabei.',
+            titleWaitlist: 'Hi {name}, du stehst auf der Warteliste.',
+            titleReview: 'Hi {name}, deine Bewerbung ist eingegangen.',
+            titleRegistered: 'Hi {name}, du bist angemeldet.',
+            leadIn: 'Du musst nichts weiter tun – bis bald!',
+            leadWaitlist: 'Wir schreiben dir, wenn ein Platz frei wird.',
+            leadReview: 'Du hörst bis *{date}* von uns.',
+            leadDeciding: 'Wir schreiben dir, sobald entschieden ist.',
+            cancelledTitle: 'Du hast dich abgemeldet.',
+            cancelledLead: 'Danke, dass du Bescheid gibst – wir hoffen, dich bei einem anderen Event zu sehen.',
+            overTitle: 'Das Event hat schon begonnen.',
+            over: 'Abmelden geht hier nicht mehr. Fragen? Schreib uns an {email}.',
+            badgeIn: 'Du bist dabei',
+            badgeWaitlist: 'Warteliste',
+            badgeReview: 'In Prüfung',
+            badgeRegistered: 'Angemeldet',
+            badgeCancelled: 'Abgemeldet am {date}',
+            badgeOver: 'Hat begonnen',
+            cancel: 'Vom Event abmelden',
+            ask: 'Willst du dich wirklich abmelden?',
+            askNote: 'Das lässt sich nicht rückgängig machen.',
+            keep: 'Angemeldet bleiben',
+            yesCancel: 'Ja, abmelden',
+            saving: 'Wird gespeichert …',
+            note: 'Bitte sag so früh wie möglich ab. Ab *{when}* – weniger als 36 Stunden vorher – gilt eine Absage als kurzfristig und kann dazu führen, dass wir dich für zukünftige Events sperren.',
+            lateTitle: 'Das Event beginnt in weniger als 36 Stunden.',
+            late: 'Eine Absage ist jetzt kurzfristig und kann dazu führen, dass wir dich für zukünftige Events sperren. Wenn du wirklich nicht kannst, sag bitte trotzdem ab – das ist besser, als einfach nicht zu kommen.',
+            when: '{day} um {time} Uhr',
+            error: 'Das hat nicht geklappt. Versuch es bitte noch einmal oder schreib uns an {email}.',
+            invalidTitle: 'Dieser Link funktioniert nicht.',
+            invalid: 'Nutz bitte den Link aus unserer E-Mail oder schreib uns an {email}.',
+        },
     },
     team: {
         title: 'Die Menschen hinter Coding for Change', subtitle: '~/team',

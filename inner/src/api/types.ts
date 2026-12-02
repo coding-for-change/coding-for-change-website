@@ -642,6 +642,38 @@ export interface TechTourManageView {
 }
 
 /**
+ * GET/POST /api/events/manage – a registrant's own view of their registration
+ * through an event's own form (inner/cms/src/endpoints/eventManage.ts),
+ * behind /events/manage.
+ */
+export interface EventManageView {
+    /** For the greeting ("Hi Lena, …"); '' when the form asks for no first name. */
+    firstName: string;
+    /** When the registration was sent. */
+    registeredAt: string | null;
+    event: {
+        title: string;
+        /** The start; null without one. */
+        date: string | null;
+        /** The start's time in Munich ("18:00"); null without a date. */
+        time: string | null;
+        location: string | null;
+        /** Its page is /events/<slug>. */
+        slug: string | null;
+        /** People hear back by then (a selection); null when a spot is confirmed right away. */
+        responseBy: string | null;
+    };
+    /** When it was cancelled through the link; null while still registered. */
+    withdrawnAt: string | null;
+    /** It can still be cancelled – false once the event has started. */
+    open: boolean;
+    /** The host's decision so far; null = not decided yet (a declined one too – that news comes by mail). */
+    decision: 'admitted' | 'waitlisted' | null;
+    /** From then on a cancellation is at short notice: 36 hours before the start; null without a date. */
+    lateFrom: string | null;
+}
+
+/**
  * GET /api/onboarding/me – a signed-in member's own onboarding page
  * (/onboarding), always for the account of the session cookie
  * (inner/cms/src/lib/onboarding/types.ts, MemberOnboardingView). POST
