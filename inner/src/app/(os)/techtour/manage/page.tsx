@@ -7,12 +7,13 @@ export const dynamic = 'force-dynamic';
 
 /**
  * A registrant's own page, reached only through the link in our mail
- * (`?token=…`): the evenings they registered for, to give some up. Never
- * indexed, and no referrer leaves it – the token in the address is the whole
- * key. The Google tag stays off this page too (middleware.ts, GoogleTag.tsx).
+ * (`?token=…`): where each evening they registered for stands, the host's
+ * to-dos, and giving an evening up. Never indexed, and no referrer leaves it –
+ * the token in the address is the whole key. The Google tag stays off this
+ * page too (middleware.ts, GoogleTag.tsx).
  */
 export const metadata: Metadata = {
-    title: 'Your evenings – Munich Tech Tour – Coding for Change',
+    title: 'Your status – Munich Tech Tour – Coding for Change',
     robots: { index: false, follow: false },
     referrer: 'no-referrer',
 };

@@ -364,18 +364,34 @@ export interface Translations {
      * adding one) until it is over. {date} is a day, {email} our contact
      * address, {name} the evening's company.
      */
+    /**
+     * /techtour/manage – a registrant's status page. {name} is a first name or
+     * a company, {n} a number word from `numbers` (two, three, …), {date} a day,
+     * {email} our address.
+     */
     techtourManage: {
-        title: string; intro: string; named: string; legend: string;
-        asap: string; onlyRemove: string; closed: string; none: string;
-        withdrawnOn: string; over: string;
-        stateIn: string; stateInNothing: string;
-        stateWaitlist: string; stateWaitlistHint: string;
-        stateOpen: string; stateOpenHint: string;
-        todosHead: string; todosDone: string; todoDoneOn: string; openLink: string;
+        back: string; status: string; updated: string;
+        /** Number words for {n}: index 0 is 1. Past the end, digits. */
+        numbers: string[];
+        hi: string; inOne: string; inMany: string; waitlisted: string;
+        received: string; receivedLead: string;
+        dueOne: string; dueMany: string; stepsOne: string; stepsMany: string;
+        restReview: string; restWaitlist: string; waitHint: string; reviewHint: string; nothingElse: string;
+        closed: string; none: string; allGone: string;
+        nextLabel: string; nextValue: string; nextNote: string;
+        stepsLabel: string; stepApplied: string; stepPick: string; stepNow: string; stepDecision: string;
+        stepEvenings: string; pickedTitle: string;
+        badgeIn: string; badgeStepsOne: string; badgeSteps: string; badgeWaitlist: string; badgeReview: string;
+        badgeWithdrawn: string; badgeOver: string;
+        todosHeadOne: string; todosHead: string; todosDone: string; todoDoneOn: string; openLink: string;
         confirmTodos: string; todosSaved: string;
-        withdraw: string; confirm: string; confirmYes: string; cancel: string; saving: string;
-        saved: string; allGone: string;
-        invalid: string; sample: string; error: string;
+        cancelSpot: string; leaveWaitlist: string; withdraw: string;
+        askSpot: string; askSpotNote: string; ask: string; askNote: string;
+        keepSpot: string; yesCancel: string; neverMind: string; yesWithdraw: string;
+        saving: string; saved: string; error: string;
+        helpTitle: string; helpText: string; helpContact: string;
+        appTitle: string; appSent: string; appPickedOne: string; appPicked: string; appCv: string;
+        invalidTitle: string; invalid: string; sampleTitle: string; sample: string;
     };
     /**
      * /techtour/mckinsey-nda – McKinsey's confidentiality agreement for its
@@ -1003,38 +1019,78 @@ const en: Translations = {
         attendAsk: 'Please only tick the evenings you’ll actually attend.',
     },
     techtourManage: {
-        title: 'Your Tech Tour evenings',
-        intro: 'For each evening you can see here whether you’re in and whether there’s anything left to do. Can’t make one? Withdraw, so someone else can take your place.',
-        named: 'Registered as {name}',
-        legend: 'Your evenings',
-        asap: 'Please let us know as early as possible – the sooner you withdraw, the better the chance someone from the waitlist can still come.',
-        onlyRemove: 'You can’t add new evenings here.',
+        back: 'Munich Tech Tour',
+        status: 'Your status',
+        updated: 'updated {date}',
+        numbers: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
+        hi: 'Hi {name}.',
+        inOne: 'Hi {name}, you’re in for one evening.',
+        inMany: 'Hi {name}, you’re in for {n} evenings.',
+        waitlisted: 'Hi {name}, you’re on the waitlist.',
+        received: 'Application received.',
+        receivedLead: 'Thanks, {name}. The companies are looking at the applications now.',
+        dueOne: '{name} still needs {steps} from you before the evening on {date}.',
+        dueMany: 'Some of your evenings still need a few quick steps from you – see below.',
+        stepsOne: 'one quick step',
+        stepsMany: '{n} quick steps',
+        restReview: 'The rest is still in review – we’ll email you as soon as it’s decided.',
+        restWaitlist: 'For the rest you’re on the waitlist – we’ll email you if a spot opens up.',
+        waitHint: 'We’ll email you if a spot opens up.',
+        reviewHint: 'We’ll email you as soon as it’s decided.',
+        nothingElse: 'Nothing else to do – see you there!',
         closed: 'Your evenings are over – there is nothing left to change here. Questions? Write to us at {email}.',
         none: 'There’s nothing here for you at the moment. Questions? Write to us at {email}.',
-        withdrawnOn: 'Withdrawn on {date}',
-        over: 'Already over',
-        stateIn: 'You’re in',
-        stateInNothing: 'Nothing else to do – see you there!',
-        stateWaitlist: 'Waitlist',
-        stateWaitlistHint: 'We’ll email you if a spot opens up.',
-        stateOpen: 'Selection in progress',
-        stateOpenHint: 'We’ll email you as soon as it’s done.',
-        todosHead: '{name} needs this from you before the evening:',
+        allGone: 'You have withdrawn from all your evenings. Thanks for letting us know!',
+        nextLabel: 'You hear back',
+        nextValue: 'by email',
+        nextNote: 'One email per evening: in, waitlist or not this time.',
+        stepsLabel: 'Where your application stands',
+        stepApplied: 'Applied',
+        stepPick: 'Companies pick',
+        stepNow: 'happening now',
+        stepDecision: 'Decision',
+        stepEvenings: 'Your evenings',
+        pickedTitle: 'Evenings you picked',
+        badgeIn: 'You’re in',
+        badgeStepsOne: 'You’re in · 1 step left',
+        badgeSteps: 'You’re in · {n} steps left',
+        badgeWaitlist: 'Waitlist',
+        badgeReview: 'In review',
+        badgeWithdrawn: 'Cancelled on {date}',
+        badgeOver: 'Over',
+        todosHeadOne: '{name} needs this before the evening.',
+        todosHead: '{name} needs these before the evening.',
         todosDone: 'All done – thank you!',
         todoDoneOn: 'Done on {date}',
         openLink: 'Open link',
         confirmTodos: 'Confirm',
         todosSaved: 'Saved – thank you!',
+        cancelSpot: 'Cancel my spot',
+        leaveWaitlist: 'Leave the waitlist',
         withdraw: 'Withdraw',
-        confirm: 'Withdraw from the evening at {name}? This can’t be undone here.',
-        confirmYes: 'Yes, withdraw',
-        cancel: 'Cancel',
+        askSpot: 'Cancel your spot at {name}?',
+        askSpotNote: 'It can go to someone on the waitlist. You can’t undo this.',
+        ask: 'Withdraw from the evening at {name}?',
+        askNote: 'You can’t undo this.',
+        keepSpot: 'Keep my spot',
+        yesCancel: 'Yes, cancel',
+        neverMind: 'Never mind',
+        yesWithdraw: 'Yes, withdraw',
         saving: 'Saving…',
-        saved: 'Done – you’ve withdrawn from this evening. Thanks for letting us know!',
-        allGone: 'You have withdrawn from all your evenings. Thanks for letting us know!',
-        invalid: 'This link doesn’t work. Please use the link from our email, or write to us at {email}.',
-        sample: 'This is the sample link from a test mail – each recipient sees their own registration here.',
+        saved: 'Done – you’ve cancelled this evening. Thanks for letting us know!',
         error: 'That didn’t work. Please try again, or write to us at {email}.',
+        helpTitle: 'Can’t make it?',
+        helpText: 'Cancel here, up to the day of the evening. The sooner you do, the better the chance someone from the waitlist can still go.',
+        helpContact: 'Questions? Write to {email}.',
+        appTitle: 'Your application',
+        appSent: 'Sent {date}',
+        appPickedOne: '1 evening picked',
+        appPicked: '{n} evenings picked',
+        appCv: 'CV on file',
+        invalidTitle: 'This link doesn’t work.',
+        invalid: 'Please use the link from our email, or write to us at {email}.',
+        sampleTitle: 'Sample link',
+        sample: 'This is the sample link from a test mail – each recipient sees their own registration here.',
     },
     onboarding: {
         liTitle: 'Share it on LinkedIn', liOptional: 'Optional', liPostTitle: 'Your new joiner post',
@@ -1708,38 +1764,78 @@ const de: Translations = {
         attendAsk: 'Bitte kreuz nur die Abende an, an denen du wirklich dabei bist.',
     },
     techtourManage: {
-        title: 'Deine Tech-Tour-Abende',
-        intro: 'Hier siehst du für jeden Abend, ob du dabei bist und ob noch etwas zu tun ist. Du kannst an einem nicht? Sag ab, dann kann jemand anderes nachrücken.',
-        named: 'Angemeldet als {name}',
-        legend: 'Deine Abende',
-        asap: 'Gib bitte so früh wie möglich Bescheid – je eher du absagst, desto eher kann jemand von der Warteliste noch nachrücken.',
-        onlyRemove: 'Neue Abende kannst du hier nicht hinzufügen.',
+        back: 'Munich Tech Tour',
+        status: 'Dein Status',
+        updated: 'aktualisiert am {date}',
+        numbers: ['eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'],
+        hi: 'Hi {name}.',
+        inOne: 'Hi {name}, du bist an einem Abend dabei.',
+        inMany: 'Hi {name}, du bist an {n} Abenden dabei.',
+        waitlisted: 'Hi {name}, du stehst auf der Warteliste.',
+        received: 'Bewerbung eingegangen.',
+        receivedLead: 'Danke, {name}. Die Firmen schauen sich die Bewerbungen gerade an.',
+        dueOne: '{name} braucht vor dem Abend am {date} noch {steps} von dir.',
+        dueMany: 'Für einige deiner Abende fehlen noch ein paar kurze Schritte von dir – siehe unten.',
+        stepsOne: 'einen kurzen Schritt',
+        stepsMany: '{n} kurze Schritte',
+        restReview: 'Der Rest ist noch in Prüfung – wir schreiben dir, sobald entschieden ist.',
+        restWaitlist: 'Für den Rest stehst du auf der Warteliste – wir schreiben dir, wenn ein Platz frei wird.',
+        waitHint: 'Wir schreiben dir, wenn ein Platz frei wird.',
+        reviewHint: 'Wir schreiben dir, sobald entschieden ist.',
+        nothingElse: 'Du musst nichts weiter tun – bis bald!',
         closed: 'Deine Abende sind vorbei – hier gibt es nichts mehr zu ändern. Fragen? Schreib uns an {email}.',
         none: 'Hier steht für dich gerade nichts an. Fragen? Schreib uns an {email}.',
-        withdrawnOn: 'Abgesagt am {date}',
-        over: 'Schon vorbei',
-        stateIn: 'Du bist dabei',
-        stateInNothing: 'Du musst nichts weiter tun – bis bald!',
-        stateWaitlist: 'Warteliste',
-        stateWaitlistHint: 'Wir schreiben dir, wenn ein Platz frei wird.',
-        stateOpen: 'Auswahl läuft noch',
-        stateOpenHint: 'Wir schreiben dir, sobald sie steht.',
-        todosHead: '{name} braucht vor dem Abend noch Folgendes von dir:',
+        allGone: 'Du hast für alle deine Abende abgesagt. Danke, dass du Bescheid gibst!',
+        nextLabel: 'Du hörst von uns',
+        nextValue: 'per E-Mail',
+        nextNote: 'Eine E-Mail pro Abend: dabei, Warteliste oder diesmal nicht.',
+        stepsLabel: 'Wo deine Bewerbung steht',
+        stepApplied: 'Beworben',
+        stepPick: 'Die Firmen wählen aus',
+        stepNow: 'gerade jetzt',
+        stepDecision: 'Entscheidung',
+        stepEvenings: 'Deine Abende',
+        pickedTitle: 'Deine gewählten Abende',
+        badgeIn: 'Du bist dabei',
+        badgeStepsOne: 'Du bist dabei · noch 1 Schritt',
+        badgeSteps: 'Du bist dabei · noch {n} Schritte',
+        badgeWaitlist: 'Warteliste',
+        badgeReview: 'In Prüfung',
+        badgeWithdrawn: 'Abgesagt am {date}',
+        badgeOver: 'Vorbei',
+        todosHeadOne: '{name} braucht das vor dem Abend von dir.',
+        todosHead: '{name} braucht das vor dem Abend von dir.',
         todosDone: 'Alles erledigt – danke!',
         todoDoneOn: 'Erledigt am {date}',
         openLink: 'Link öffnen',
         confirmTodos: 'Bestätigen',
         todosSaved: 'Gespeichert – danke!',
+        cancelSpot: 'Platz absagen',
+        leaveWaitlist: 'Warteliste verlassen',
         withdraw: 'Absagen',
-        confirm: 'Für den Abend bei {name} absagen? Das lässt sich hier nicht rückgängig machen.',
-        confirmYes: 'Ja, absagen',
-        cancel: 'Abbrechen',
+        askSpot: 'Deinen Platz bei {name} absagen?',
+        askSpotNote: 'Er kann dann an jemanden von der Warteliste gehen. Das lässt sich nicht rückgängig machen.',
+        ask: 'Für den Abend bei {name} absagen?',
+        askNote: 'Das lässt sich nicht rückgängig machen.',
+        keepSpot: 'Platz behalten',
+        yesCancel: 'Ja, absagen',
+        neverMind: 'Doch nicht',
+        yesWithdraw: 'Ja, absagen',
         saving: 'Wird gespeichert …',
         saved: 'Erledigt – du hast für diesen Abend abgesagt. Danke, dass du Bescheid gibst!',
-        allGone: 'Du hast für alle deine Abende abgesagt. Danke, dass du Bescheid gibst!',
-        invalid: 'Dieser Link funktioniert nicht. Nutz bitte den Link aus unserer E-Mail oder schreib uns an {email}.',
-        sample: 'Das ist der Beispiel-Link aus einer Test-Mail – alle Empfänger:innen sehen hier ihre eigene Anmeldung.',
         error: 'Das hat nicht geklappt. Versuch es bitte noch einmal oder schreib uns an {email}.',
+        helpTitle: 'Du kannst nicht?',
+        helpText: 'Sag hier ab, bis zum Tag des Abends. Je früher, desto eher kann noch jemand von der Warteliste nachrücken.',
+        helpContact: 'Fragen? Schreib uns an {email}.',
+        appTitle: 'Deine Bewerbung',
+        appSent: 'Gesendet am {date}',
+        appPickedOne: '1 Abend gewählt',
+        appPicked: '{n} Abende gewählt',
+        appCv: 'Lebenslauf liegt vor',
+        invalidTitle: 'Dieser Link funktioniert nicht.',
+        invalid: 'Nutz bitte den Link aus unserer E-Mail oder schreib uns an {email}.',
+        sampleTitle: 'Beispiel-Link',
+        sample: 'Das ist der Beispiel-Link aus einer Test-Mail – alle Empfänger:innen sehen hier ihre eigene Anmeldung.',
     },
     onboarding: {
         liTitle: 'Auf LinkedIn teilen', liOptional: 'Optional', liPostTitle: 'Dein New-Joiner-Post',

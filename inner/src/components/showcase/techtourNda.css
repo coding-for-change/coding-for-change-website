@@ -2,9 +2,17 @@
 /*
  * Long legal text: one comfortable reading column, the two language versions
  * one after the other, and the signature fields of the original drawn as empty
- * lines. Scoped like the manage page, and every div states its display
+ * lines. Scoped like the apply page, and every div states its display
  * (App.css sets `div { display: flex }`).
  */
+
+.lp--techtour.tta.ttn .ttn-lead {
+    max-width: 560px;
+    margin: 14px 0 0;
+    font-size: 15.5px;
+    line-height: 1.55;
+    color: var(--tta-muted);
+}
 
 /* Break the long German title only where it says so (a soft hyphen). */
 .lp--techtour.tta.ttn .lp-page__title {
