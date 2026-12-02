@@ -118,18 +118,19 @@ export interface Translations {
         heroAlt: string; heroCaption: string;
         upcoming: string; filterLabel: string;
         filters: { all: string; company: string; talk: string; community: string };
-        openOnly: string; noneForFilter: string;
+        noneForFilter: string;
         pastKicker: string; past: string;
         emptyTitle: string; emptyText: string; emptyCta: string;
-        nextUp: string;
+        nextUp: string; nextUpBadge: string;
         categories: { company: string; talk: string; community: string; series: string };
         audience: { everyone: string; students: string; members: string };
         audienceFact: { everyone: string; students: string; members: string };
         evenings: string; evening: string; spots: string;
         status: {
             selectOpen: string; signupOpen: string; externalOpen: string; soon: string;
-            selectClosed: string; signupClosed: string; externalClosed: string;
+            selectClosed: string; signupClosed: string; externalClosed: string; past: string;
         };
+        listStatus: { until: string; from: string; hearBack: string };
         applyUntil: string; signupUntil: string; hearBack: string;
         noApplication: string; confirmedNow: string; providerConfirms: string;
         opensSelect: string; opensSignup: string; opensExternal: string;
@@ -640,22 +641,23 @@ const en: Translations = {
         heroCaption: 'Mario Kart tournament at CHECK24, August 2026',
         upcoming: 'Coming up.', filterLabel: 'Filter events',
         filters: { all: 'All', company: 'Company evenings', talk: 'Talks', community: 'Community' },
-        openOnly: 'Only open to everyone',
         noneForFilter: 'Nothing in this category coming up right now.',
         pastKicker: '~/past-events', past: 'What we have done so far.',
         emptyTitle: 'Nothing coming up right now',
         emptyText: 'New events are on the way. Have an idea for one? Let’s talk.',
         emptyCta: 'Get in touch',
-        nextUp: 'Next up',
+        nextUp: 'Next up', nextUpBadge: 'Next up',
         categories: { company: 'Company evening', talk: 'Talk', community: 'Community', series: 'Event series' },
-        audience: { everyone: 'Open to everyone', students: 'Open to all students', members: 'Members only' },
+        audience: { everyone: 'Open', students: 'Open', members: 'Members' },
         audienceFact: { everyone: 'Everyone', students: 'All students', members: 'Members only' },
         evenings: '{n} evenings', evening: '1 evening', spots: '{n} spots',
         status: {
             selectOpen: 'Applications open', signupOpen: 'Sign-up open', externalOpen: 'Registration open',
             soon: 'Opens soon',
             selectClosed: 'Applications closed', signupClosed: 'Sign-up closed', externalClosed: 'Registration closed',
+            past: 'Recap online',
         },
+        listStatus: { until: 'until {date}', from: 'from {date}', hearBack: 'you hear back by {date}' },
         applyUntil: 'Apply until *{date}*', signupUntil: 'Sign up until *{date}*', hearBack: 'You hear back by *{date}*',
         noApplication: 'No application needed', confirmedNow: 'Spot confirmed *right away*',
         providerConfirms: '{provider} confirms your spot right away',
@@ -1343,15 +1345,14 @@ const de: Translations = {
         heroCaption: 'Mario-Kart-Turnier bei CHECK24, August 2026',
         upcoming: 'Demnächst.', filterLabel: 'Events filtern',
         filters: { all: 'Alle', company: 'Firmenabende', talk: 'Talks', community: 'Community' },
-        openOnly: 'Nur offen für alle',
         noneForFilter: 'In dieser Kategorie steht gerade nichts an.',
         pastKicker: '~/vergangene-events', past: 'Was wir bisher gemacht haben.',
         emptyTitle: 'Gerade steht nichts an',
         emptyText: 'Neue Events sind in Planung. Du hast eine Idee für eins? Lass uns reden.',
         emptyCta: 'Kontakt aufnehmen',
-        nextUp: 'Als Nächstes',
+        nextUp: 'Als Nächstes', nextUpBadge: 'Nächstes',
         categories: { company: 'Firmenabend', talk: 'Talk', community: 'Community', series: 'Event-Reihe' },
-        audience: { everyone: 'Offen für alle', students: 'Offen für alle Studierenden', members: 'Nur für Mitglieder' },
+        audience: { everyone: 'Offen', students: 'Offen', members: 'Mitglieder' },
         audienceFact: { everyone: 'Alle', students: 'Alle Studierenden', members: 'Nur Mitglieder' },
         evenings: '{n} Abende', evening: '1 Abend', spots: '{n} Plätze',
         status: {
@@ -1359,7 +1360,9 @@ const de: Translations = {
             soon: 'Öffnet bald',
             selectClosed: 'Bewerbung geschlossen', signupClosed: 'Anmeldung geschlossen',
             externalClosed: 'Anmeldung geschlossen',
+            past: 'Rückblick online',
         },
+        listStatus: { until: 'bis {date}', from: 'ab {date}', hearBack: 'Rückmeldung bis {date}' },
         applyUntil: 'Bewerben bis *{date}*', signupUntil: 'Anmelden bis *{date}*', hearBack: 'Rückmeldung bis *{date}*',
         noApplication: 'Keine Bewerbung nötig', confirmedNow: 'Platz *sofort* bestätigt',
         providerConfirms: '{provider} bestätigt deinen Platz sofort',

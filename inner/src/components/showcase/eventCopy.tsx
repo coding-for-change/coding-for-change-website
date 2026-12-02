@@ -86,9 +86,45 @@ export const statusLines = (
     return lines.filter((line): line is string => Boolean(line));
 };
 
+export interface ListStatus {
+    tone: StatusTone | 'past';
+    label: string;
+    /** After " · " on a wide card, on its own line on a phone. */
+    detail?: string;
+}
+
+/**
+ * The status at the foot of a card on /events: "Sign-up open · until Wed,
+ * 16 Dec", "Opens soon · from Mon, 1 Mar", and once it took place "Recap
+ * online · " with the event's line for the list.
+ */
+export const listStatus = (
+    ev: CmsEvent,
+    reg: Registration,
+    now: number,
+    locale: EventLocale,
+    te: EventWords
+): ListStatus | null => {
+    const day = (d: Date) => formatDay(d, locale);
+    const words = te.listStatus;
+    if (reg.state === 'past') {
+        return { tone: 'past', label: te.status.past, detail: ev.summary?.trim() || undefined };
+    }
+    const status = statusOf(reg, te);
+    if (!status) return null;
+    if (reg.state === 'open') {
+        return { ...status, detail: reg.deadline ? fill(words.until, { date: day(reg.deadline) }) : undefined };
+    }
+    if (reg.state === 'soon') {
+        return { ...status, detail: reg.opensAt ? fill(words.from, { date: day(reg.opensAt) }) : undefined };
+    }
+    const hearBack = reg.responseBy && reg.responseBy.getTime() > now;
+    return { ...status, detail: hearBack ? fill(words.hearBack, { date: day(reg.responseBy as Date) }) : undefined };
+};
+
 export interface EventCta {
     label: string;
-    /** For a phone, where the long label crowds the dates next to it ("Luma ↗"). */
+    /** For a phone, where the long label crowds the status next to it ("Luma ↗", "Recap →"). */
     short?: string;
     href: string;
     /** Someone else's page: opens in a new tab. */
@@ -116,7 +152,9 @@ export const listCta = (ev: CmsEvent, reg: Registration, te: EventWords): EventC
         return { label: reg.wording === 'select' ? te.cta.apply : te.cta.signup, href: target, external: false };
     }
     if (reg.state === 'past') {
-        return { label: ev.gallery?.length ? te.cta.recapPhotos : te.cta.recap, href, external: false };
+        return ev.gallery?.length
+            ? { label: te.cta.recapPhotos, short: te.cta.recap, href, external: false }
+            : { label: te.cta.recap, href, external: false };
     }
     return { label: te.cta.details, href, external: false };
 };
