@@ -108,8 +108,37 @@ async function withEventCancelLink(
     : null;
   if (!token) return emails;
 
-  const note = cancelNote(lang, eventManageUrl(SITE_ORIGIN(), token));
+  const note = cancelNote(await mailLanguage(req, formId, lang), eventManageUrl(SITE_ORIGIN(), token));
   return emails.map((email) => (toApplicant(email) ? withCancelNote(email, note) : email));
+}
+
+/** Whether a rich-text value (Lexical JSON) holds any words. */
+const hasText = (node: unknown): boolean => {
+  if (!node || typeof node !== 'object') return false;
+  const n = node as { text?: unknown; root?: unknown; children?: unknown };
+  if (typeof n.text === 'string' && n.text.trim()) return true;
+  return [n.root, ...(Array.isArray(n.children) ? n.children : [])].some(hasText);
+};
+
+/**
+ * The language the registrant reads the mail in: German only when the form
+ * has its own German text for the mail to `{{email}}` – otherwise the form
+ * builder sends the English one, and the cancel note follows it, so a mail is
+ * never half English, half German. The message decides, not the subject: an
+ * empty German subject still holds the plugin's default. Without `req`: a
+ * read with a `locale` writes it onto the request.
+ */
+async function mailLanguage(
+  req: Parameters<BeforeEmail>[1]['req'],
+  formId: number | string,
+  lang: 'en' | 'de',
+): Promise<'en' | 'de'> {
+  if (lang === 'en') return 'en';
+  const form = (await req.payload
+    .findByID({ collection: 'forms', id: formId, depth: 0, locale: 'de', fallbackLocale: false, overrideAccess: true })
+    .catch(() => null)) as { emails?: { emailTo?: string | null; message?: unknown }[] | null } | null;
+  const mail = (form?.emails ?? []).find((e) => /\{\{\s*email\s*\}\}/.test(e.emailTo ?? ''));
+  return hasText(mail?.message) ? 'de' : 'en';
 }
 
 /**
