@@ -21,6 +21,8 @@ export type Evening = {
   title: string | null;
   time: string | null;
   location: string | null;
+  /** The company's logo on the TechTour page, as a media id; null without one. */
+  logo: number | null;
   /** What the host needs from admitted people beforehand (TechTour → To-dos), in `locale`. */
   todos: EveningTodo[];
 };
@@ -41,6 +43,7 @@ type TechTourEvent = {
   title?: string | null;
   time?: string | null;
   location?: string | null;
+  logo?: number | { id: number } | null;
   todos?: { id?: string | null; text?: string | null; linkUrl?: string | null; linkLabel?: string | null }[] | null;
 };
 
@@ -118,6 +121,7 @@ export async function eveningOf(
     title: event?.title?.trim() || null,
     time: event?.time?.trim() || null,
     location: event?.location?.trim() || null,
+    logo: event && !tba && event.logo != null ? (typeof event.logo === 'object' ? event.logo.id : event.logo) : null,
     // A to-do without wording is a row left half-filled in the admin: skipped.
     todos: (event?.todos ?? []).flatMap((t) =>
       t.id && t.text?.trim()
