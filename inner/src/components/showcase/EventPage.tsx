@@ -17,7 +17,7 @@ import {
     whenParts,
     type RecapPhoto,
 } from '../../lib/events';
-import { Rich, providerName, statusLines, statusOf } from './eventCopy';
+import { Rich, statusLines, statusOf } from './eventCopy';
 import './landing.css';
 import './events.css';
 
@@ -28,12 +28,58 @@ export interface EventPageProps {
     serverNow?: number;
 }
 
+/** Parts of a line with " · " between them; a line never starts with the dot. */
+const dotted = (parts: React.ReactNode[]) =>
+    parts.map((part, i) => (
+        <React.Fragment key={i}>
+            {i > 0 && <>&nbsp;· </>}
+            {part}
+        </React.Fragment>
+    ));
+
+/**
+ * The "What to expect" text from the CMS: an empty line starts a new
+ * paragraph, lines starting with "- " are a list.
+ */
+const AboutText: React.FC<{ text: string }> = ({ text }) => {
+    const blocks: { list: boolean; lines: string[] }[] = [];
+    let current: (typeof blocks)[number] | null = null;
+    for (const raw of text.split('\n')) {
+        const line = raw.trim();
+        if (!line) {
+            current = null;
+            continue;
+        }
+        const item = /^[-–•]\s+(.+)$/.exec(line);
+        if (!current || current.list !== Boolean(item)) {
+            current = { list: Boolean(item), lines: [] };
+            blocks.push(current);
+        }
+        current.lines.push(item ? item[1] : line);
+    }
+    return (
+        <div className="ev-expect__about">
+            {blocks.map((b, i) =>
+                b.list ? (
+                    <ul key={i}>
+                        {b.lines.map((line, j) => (
+                            <li key={j}>{line}</li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p key={i}>{b.lines.join('\n')}</p>
+                )
+            )}
+        </div>
+    );
+};
+
 /**
  * One event's page, /events/<slug>, built from the events template:
  *
- * 1. the head: kind, title, lead and the registration card on the left, a
- *    square picture on the right (a poster, a logo on a card, or a photo),
- *    and the key facts under both;
+ * 1. the head: kind, title and lead on the left, a square picture on the
+ *    right (a logo on white, a poster or a photo), and under both a card:
+ *    the button with the status and what comes next, then the key facts;
  * 2. "What to expect": the evening and who it suits, next to the program;
  * 3. the registration form, when people register on our platform (an
  *    external link – Luma, Google Forms – is just the button in the head);
@@ -55,7 +101,7 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
     const past = isPastEvent(ev, now);
     const reg = registrationOf(ev, now);
     const status = statusOf(reg, te);
-    const lines = statusLines(ev, reg, now, locale, te, true);
+    const lines = statusLines(ev, reg, now, locale, te);
     const category = te.categories[CATEGORY[ev.type]];
     const day = ev.type === 'hackathon';
     const form = ev.form && typeof ev.form === 'object' ? (ev.form as CmsFormDoc) : null;
@@ -92,29 +138,31 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
     const kicker = [category, ev.context || evenings].filter(Boolean).join(' · ');
     const image = mediaOf(ev.image);
     const kind = ev.imageKind ?? 'photo';
-    const provider = providerName(ev, te);
-    const who = [
-        te.audienceFact[ev.audience],
-        ev.spots ? fill(te.spots, { n: ev.spots }) : provider ? fill(te.via, { provider }) : '',
-    ]
-        .filter(Boolean)
-        .join(', ');
+    const who: React.ReactNode[] = [te.audienceFact[ev.audience]];
+    if (ev.spots) {
+        who.push(
+            <span key="spots" className="ev-nowrap">
+                {fill(te.spots, { n: ev.spots })}
+            </span>
+        );
+    }
     const when = whenParts(ev, locale);
     const facts: { label: string; value: React.ReactNode }[] = [
         {
             label: te.facts.when,
             // A line may break before the time, never inside "10:00–20:00".
-            value: when.time ? (
-                <>
-                    {when.date}, <span className="ev-nowrap">{when.time}</span>
-                </>
-            ) : (
-                when.date
-            ),
+            value: when.time
+                ? dotted([
+                      when.date,
+                      <span key="time" className="ev-nowrap">
+                          {when.time}
+                      </span>,
+                  ])
+                : when.date,
         },
         { label: te.facts.where, value: ev.location },
         { label: te.facts.format, value: ev.format ?? '' },
-        { label: te.facts.who, value: who },
+        { label: te.facts.who, value: who.length > 0 ? dotted(who) : '' },
     ].filter((f) => f.value);
     const goodFit = (ev.goodFit ?? []).map((g) => g.text?.trim()).filter(Boolean) as string[];
     const program = (ev.program ?? []).filter((p) => p.time?.trim() || p.item?.trim());
@@ -133,33 +181,31 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
             </a>
         ));
 
-    const picture = image && (
-        <>
-            {kind === 'logo' ? (
-                <div className="ev-pic ev-pic--logo">
-                    <span className="ev-pic__type">{category}</span>
-                    <img src={mediaUrl(image, 'card') ?? undefined} alt={image.alt || ''} />
-                    <span className="ev-pic__foot">
-                        <span>{[when.date, when.time].filter(Boolean).join(' · ')}</span>
-                        <span className="ev-mark" aria-hidden="true" />
-                    </span>
-                </div>
-            ) : (
-                <figure className={`ev-pic ev-pic--${kind}`}>
-                    <img
-                        src={mediaUrl(image, 'large') ?? undefined}
-                        alt={image.alt || ''}
-                        style={
-                            image.focalX == null
-                                ? undefined
-                                : { objectPosition: `${image.focalX}% ${image.focalY ?? 50}%` }
-                        }
-                    />
-                    {kind === 'photo' && ev.imageCaption && <figcaption>{ev.imageCaption}</figcaption>}
-                </figure>
-            )}
-        </>
-    );
+    const picture =
+        image &&
+        (kind === 'logo' ? (
+            <div className="ev-pic ev-pic--logo">
+                <img src={mediaUrl(image, 'card') ?? undefined} alt={image.alt || ''} />
+            </div>
+        ) : (
+            <figure className={`ev-pic ev-pic--${kind}`}>
+                <img
+                    src={mediaUrl(image, 'card') ?? undefined}
+                    alt={image.alt || ''}
+                    style={
+                        image.focalX == null ? undefined : { objectPosition: `${image.focalX}% ${image.focalY ?? 50}%` }
+                    }
+                />
+                {kind === 'photo' && ev.imageCaption && <figcaption>{ev.imageCaption}</figcaption>}
+            </figure>
+        ));
+
+    // The strip at the top of the head's card: the button, then the status
+    // and what comes next ("Sign up until *Wed, 3 Feb* · spot confirmed …").
+    const strip = past
+        ? { tone: 'closed', label: fill(te.tookPlace, { date: when.date }), lines: [] as string[] }
+        : status && { tone: status.tone, label: status.label, lines };
+    const button = past ? null : actionButton('ev-btn ev-btn--primary ev-btn--big', '↓');
 
     return (
         <div className={`lp ev ev-page${past ? ' ev-page--past' : ''}`}>
@@ -169,54 +215,43 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
                 </Link>
                 <div className={`ev-head__grid${picture ? '' : ' ev-head__grid--text'}`}>
                     <div className="ev-head__text">
-                        <div className="ev-head__intro">
-                            <p className="ev-head__kicker">{kicker}</p>
-                            <h1 className="ev-head__title">{ev.title}</h1>
-                            {ev.tagline && <p className="ev-head__tagline">{ev.tagline}</p>}
-                            <p className="ev-head__lead">{ev.description}</p>
-                        </div>
-                        {past ? (
-                            <div className="ev-regcard">
-                                <p className="ev-status">
-                                    <span className="ev-dot ev-dot--closed" aria-hidden="true" />
-                                    {fill(te.tookPlace, { date: when.date })}
-                                </p>
-                            </div>
-                        ) : (
-                            status && (
-                                <div className="ev-regcard">
-                                    <div className="ev-regcard__row">
-                                        <p className="ev-status">
-                                            <span className={`ev-dot ev-dot--${status.tone}`} aria-hidden="true" />
-                                            {status.label}
-                                        </p>
-                                        {actionButton('ev-btn ev-btn--primary ev-btn--big', '↓')}
-                                    </div>
-                                    {lines.length > 0 && (
-                                        <p className="ev-regcard__lines">
-                                            {lines.map((line) => (
-                                                <span key={line}>
-                                                    <Rich text={line} />
-                                                </span>
-                                            ))}
-                                        </p>
-                                    )}
-                                </div>
-                            )
-                        )}
+                        <p className="ev-head__kicker">{kicker}</p>
+                        <h1 className="ev-head__title">{ev.title}</h1>
+                        {ev.tagline && <p className="ev-head__tagline">{ev.tagline}</p>}
+                        <p className="ev-head__lead">{ev.description}</p>
                     </div>
                     {picture}
+                    {(strip || facts.length > 0) && (
+                        <div className="ev-info">
+                            {strip && (
+                                <div className={`ev-info__bar${button ? '' : ' ev-info__bar--solo'}`}>
+                                    {button}
+                                    <p className="ev-info__status">
+                                        <span className={`ev-dot ev-dot--${strip.tone}`} aria-hidden="true" />
+                                        <span>
+                                            <b>{strip.label}</b>
+                                            {strip.lines.map((line) => (
+                                                <React.Fragment key={line}>
+                                                    &nbsp;· <Rich text={line} />
+                                                </React.Fragment>
+                                            ))}
+                                        </span>
+                                    </p>
+                                </div>
+                            )}
+                            {facts.length > 0 && (
+                                <dl className="ev-facts" style={{ '--ev-facts': facts.length } as React.CSSProperties}>
+                                    {facts.map((f) => (
+                                        <div key={f.label} className="ev-facts__item">
+                                            <dt>{f.label}</dt>
+                                            <dd>{f.value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
+                        </div>
+                    )}
                 </div>
-                {facts.length > 0 && (
-                    <dl className="ev-facts" style={{ '--ev-facts': facts.length } as React.CSSProperties}>
-                        {facts.map((f) => (
-                            <div key={f.label} className="ev-facts__item">
-                                <dt>{f.label}</dt>
-                                <dd>{f.value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                )}
             </header>
 
             {hasExpect && (
@@ -229,7 +264,7 @@ const EventPage: React.FC<EventPageProps> = ({ event: ev, events, serverNow }) =
                         {(ev.about?.trim() || goodFit.length > 0) && (
                             <div className="ev-expect__col">
                                 <h3 className="ev-h3">{day ? te.theDay : te.theEvening}</h3>
-                                {ev.about?.trim() && <p className="ev-expect__about">{ev.about}</p>}
+                                {ev.about?.trim() && <AboutText text={ev.about} />}
                                 {goodFit.length > 0 && (
                                     <>
                                         <p className="ev-expect__fit">{te.goodFit}</p>

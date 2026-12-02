@@ -131,8 +131,8 @@ export interface Translations {
             selectClosed: string; signupClosed: string; externalClosed: string; past: string;
         };
         listStatus: { until: string; from: string; hearBack: string };
-        applyUntil: string; signupUntil: string; hearBack: string;
-        noApplication: string; confirmedNow: string; providerConfirms: string;
+        applyUntil: string; signupUntil: string; hearBack: string; hearBackNext: string;
+        confirmedNow: string; confirmedNowNext: string; noApplication: string; noApplicationVia: string;
         opensSelect: string; opensSignup: string; opensExternal: string;
         cta: {
             apply: string; signup: string; details: string;
@@ -142,7 +142,6 @@ export interface Translations {
         providers: { luma: string; 'google-forms': string; other: string };
         back: string;
         facts: { when: string; where: string; format: string; who: string };
-        via: string;
         expectKicker: { evening: string; day: string };
         expectTitle: string; theEvening: string; theDay: string; goodFit: string; program: string;
         registerKicker: string; registerSelect: string; registerSignup: string; nextSteps: string;
@@ -674,9 +673,11 @@ const en: Translations = {
             past: 'Recap online',
         },
         listStatus: { until: 'until {date}', from: 'from {date}', hearBack: 'you hear back by {date}' },
-        applyUntil: 'Apply until *{date}*', signupUntil: 'Sign up until *{date}*', hearBack: 'You hear back by *{date}*',
-        noApplication: 'No application needed', confirmedNow: 'Spot confirmed *right away*',
-        providerConfirms: '{provider} confirms your spot right away',
+        applyUntil: 'Apply until *{date}*', signupUntil: 'Sign up until *{date}*',
+        hearBack: 'You hear back by *{date}*', hearBackNext: 'you hear back by *{date}*',
+        confirmedNow: 'Spot confirmed *right away*', confirmedNowNext: 'spot confirmed *right away*',
+        noApplication: 'No application, spot confirmed *right away*',
+        noApplicationVia: 'No application, {provider} confirms your spot right away',
         opensSelect: 'Applications open *{date}*', opensSignup: 'Sign-up opens *{date}*',
         opensExternal: 'Registration opens *{date}*',
         cta: {
@@ -687,7 +688,6 @@ const en: Translations = {
         providers: { luma: 'Luma', 'google-forms': 'Google Forms', other: '' },
         back: '← All events',
         facts: { when: 'When', where: 'Where', format: 'Format', who: 'Who can come' },
-        via: 'via {provider}',
         expectKicker: { evening: '~/the-evening', day: '~/the-day' },
         expectTitle: 'What to expect.', theEvening: 'The evening', theDay: 'The day',
         goodFit: 'Good fit if you', program: 'Program',
@@ -1419,9 +1419,11 @@ const de: Translations = {
             past: 'Rückblick online',
         },
         listStatus: { until: 'bis {date}', from: 'ab {date}', hearBack: 'Rückmeldung bis {date}' },
-        applyUntil: 'Bewerben bis *{date}*', signupUntil: 'Anmelden bis *{date}*', hearBack: 'Rückmeldung bis *{date}*',
-        noApplication: 'Keine Bewerbung nötig', confirmedNow: 'Platz *sofort* bestätigt',
-        providerConfirms: '{provider} bestätigt deinen Platz sofort',
+        applyUntil: 'Bewerben bis *{date}*', signupUntil: 'Anmelden bis *{date}*',
+        hearBack: 'Rückmeldung bis *{date}*', hearBackNext: 'Rückmeldung bis *{date}*',
+        confirmedNow: 'Platz *sofort* bestätigt', confirmedNowNext: 'Platz *sofort* bestätigt',
+        noApplication: 'Keine Bewerbung, Platz *sofort* bestätigt',
+        noApplicationVia: 'Keine Bewerbung, {provider} bestätigt deinen Platz sofort',
         opensSelect: 'Bewerbung ab *{date}*', opensSignup: 'Anmeldung ab *{date}*', opensExternal: 'Anmeldung ab *{date}*',
         cta: {
             apply: 'Bewerben →', signup: 'Anmelden →', details: 'Details →',
@@ -1432,7 +1434,6 @@ const de: Translations = {
         providers: { luma: 'Luma', 'google-forms': 'Google Forms', other: '' },
         back: '← Alle Events',
         facts: { when: 'Wann', where: 'Wo', format: 'Format', who: 'Wer kann kommen' },
-        via: 'über {provider}',
         expectKicker: { evening: '~/der-abend', day: '~/der-tag' },
         expectTitle: 'Was dich erwartet.', theEvening: 'Der Abend', theDay: 'Der Tag',
         goodFit: 'Passt zu dir, wenn du', program: 'Ablauf',

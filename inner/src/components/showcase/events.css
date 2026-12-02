@@ -68,7 +68,9 @@
 }
 .ev .ev-btn--big {
     flex: none;
-    padding: 12px 22px;
+    min-width: 180px;
+    box-sizing: border-box;
+    padding: 12px 34px;
     font-size: 15.5px;
 }
 .ev .ev-btn:focus-visible,
@@ -79,16 +81,7 @@
     outline-offset: 2px;
 }
 
-/* ---- Status: a dot and a word ---- */
-.ev .ev-status {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
-}
+/* ---- Status dot ---- */
 .ev .ev-dot {
     flex: none;
     width: 8px;
@@ -533,7 +526,7 @@
     min-width: 0;
 }
 .ev .ev-card__status b,
-.ev .ev-regcard__lines b,
+.ev .ev-info__status b,
 .ev .ev-photos__cta b {
     font-weight: 500;
     color: var(--ev-ink);
@@ -568,7 +561,7 @@
     box-sizing: border-box;
 }
 .ev .ev-head {
-    padding-top: 44px;
+    padding-top: 40px;
 }
 .ev .ev-back {
     font-family: var(--font-mono);
@@ -580,32 +573,24 @@
     text-decoration: underline;
     text-underline-offset: 4px;
 }
+/* Text | square picture, and under both the card with the button, the
+   status and the key facts. */
 .ev .ev-head__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 440px;
-    align-items: stretch;
-    gap: 56px;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: center;
+    gap: 40px 64px;
     margin-top: 36px;
 }
 .ev .ev-head__grid--text {
     grid-template-columns: minmax(0, 1fr);
 }
 .ev .ev-head__text {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
+    display: block;
     min-width: 0;
-    min-height: 440px;
 }
 .ev .ev-head__grid--text .ev-head__text {
-    min-height: 0;
     max-width: 680px;
-}
-.ev .ev-head__intro {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
 }
 .ev .ev-head__kicker {
     margin: 0;
@@ -615,11 +600,11 @@
     color: var(--ev-petrol);
 }
 .ev .ev-head__title {
-    margin: 0;
-    font-size: 58px;
+    margin: 14px 0 0;
+    font-size: 46px;
     font-weight: 500;
-    line-height: 0.98;
-    letter-spacing: -0.04em;
+    line-height: 1.07;
+    letter-spacing: -0.035em;
     text-wrap: balance;
     overflow-wrap: break-word;
     /* No hyphenation: at this size it split "tourna-ment". A word too long
@@ -627,70 +612,30 @@
     hyphens: manual;
 }
 .ev .ev-head__tagline {
-    margin: 0;
+    margin: 14px 0 0;
     font-family: var(--font-mono);
     font-size: 13.5px;
     line-height: 1.45;
     color: var(--ev-text);
 }
 .ev .ev-head__lead {
-    margin: 8px 0 0;
-    max-width: 460px;
-    font-size: 17px;
-    line-height: 1.55;
+    margin: 18px 0 0;
+    font-size: 17.5px;
+    line-height: 1.6;
     color: var(--ev-text);
 }
 
-/* The registration card at the bottom of the head's text column. */
-.ev .ev-regcard {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 16px 16px 20px;
-    background: #ffffff;
-    border: 1px solid var(--ev-border);
-    border-radius: 16px;
-}
-.ev .ev-regcard > .ev-status {
-    min-height: 24px;
-}
-.ev .ev-regcard__row {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 14px;
-    min-height: 46px;
-}
-.ev .ev-regcard .ev-status {
-    font-size: 15px;
-}
-.ev .ev-regcard__lines {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 4px 18px;
-    margin: 0;
-    padding-top: 12px;
-    border-top: 1px solid var(--ev-soft);
-    font-size: 14px;
-    line-height: 1.45;
-    color: var(--ev-muted);
-}
-
-/* The square picture: a poster, a photo, or a logo set on a card. */
+/* The square picture: a poster, a photo, or a logo on white. */
 .ev .ev-pic {
     position: relative;
     display: block;
-    align-self: start;
-    width: 440px;
-    height: 440px;
+    width: 300px;
+    height: 300px;
     margin: 0;
     overflow: hidden;
     background: var(--cfc-stone);
     border-radius: 16px;
-    box-shadow: 0 1px 0 rgba(19, 22, 20, 0.06), 0 24px 60px rgba(19, 22, 20, 0.1);
+    box-shadow: 0 18px 40px rgba(19, 22, 20, 0.06);
 }
 .ev .ev-pic img {
     display: block;
@@ -700,64 +645,89 @@
 }
 .ev .ev-pic figcaption {
     position: absolute;
-    left: 14px;
-    bottom: 14px;
-    padding: 4px 8px;
+    left: 12px;
+    bottom: 12px;
+    padding: 3px 7px;
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 11px;
     color: #ffffff;
     background: rgba(19, 22, 20, 0.55);
     border-radius: 6px;
 }
 .ev .ev-pic--logo {
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 32px;
+    align-items: center;
+    justify-content: center;
+    padding: 44px;
     box-sizing: border-box;
     background: #ffffff;
     border: 1px solid var(--ev-border);
 }
-.ev .ev-pic__type {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--ev-muted);
-}
 .ev .ev-pic.ev-pic--logo img {
-    align-self: center;
-    width: 72%;
+    width: 100%;
     height: auto;
-    max-height: 55%;
+    max-height: 100%;
     object-fit: contain;
 }
-.ev .ev-pic__foot {
+
+/* The card under text and picture: a strip with the button and the
+   status, then the key facts. */
+.ev .ev-info {
+    display: block;
+    grid-column: 1 / -1;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid var(--ev-border);
+    border-radius: 16px;
+}
+.ev .ev-info__bar {
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    font-family: var(--font-mono);
-    font-size: 13px;
+    gap: 20px;
+    padding: 14px 22px;
+    background: #f7f6f1;
+    border-bottom: 1px solid var(--ev-soft);
+}
+.ev .ev-info__bar:last-child {
+    border-bottom: 0;
+}
+.ev .ev-info__status {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 21px;
     color: var(--ev-text);
+    text-align: right;
+}
+.ev .ev-info__status .ev-dot {
+    margin-top: 6.5px;
+}
+/* The status and each date stay in one piece when the line wraps. */
+.ev .ev-info__status b {
+    white-space: nowrap;
+}
+.ev .ev-info__bar--solo .ev-info__status {
+    text-align: left;
 }
 
 /* Key facts: when, where, format, who. */
 .ev .ev-facts {
     display: grid;
     grid-template-columns: repeat(var(--ev-facts, 4), minmax(0, 1fr));
-    margin: 28px 0 0;
-    background: #ffffff;
-    border: 1px solid var(--ev-border);
-    border-radius: 16px;
+    margin: 0;
 }
 .ev .ev-facts__item {
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    padding: 16px 22px;
+    padding: 18px 22px;
 }
 .ev .ev-facts__item + .ev-facts__item {
     border-left: 1px solid var(--ev-soft);
@@ -796,15 +766,36 @@
     line-height: 28px;
     letter-spacing: -0.015em;
 }
+/* Paragraphs and lists from the CMS text (AboutText in EventPage.tsx). */
 .ev .ev-expect__about {
-    margin: 12px 0 0;
+    display: block;
+    margin-top: 12px;
     font-size: 16px;
     line-height: 25px;
     color: var(--ev-text);
+}
+.ev .ev-expect__about p {
+    margin: 10px 0 0;
+    font-size: inherit;
     white-space: pre-line;
 }
+.ev .ev-expect__about ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding-left: 20px;
+    list-style: disc;
+}
+.ev .ev-expect__about li {
+    margin: 0;
+    font-size: inherit;
+}
+.ev .ev-expect__about > :first-child {
+    margin-top: 0;
+}
 .ev .ev-expect__fit {
-    margin: 20px 0 8px;
+    margin: 22px 0 8px;
     font-size: 14px;
     font-weight: 600;
 }
@@ -1179,15 +1170,7 @@
         padding: 18px 20px 16px;
     }
     .ev .ev-head__grid {
-        grid-template-columns: minmax(0, 1fr) 360px;
-        gap: 40px;
-    }
-    .ev .ev-pic {
-        width: 360px;
-        height: 360px;
-    }
-    .ev .ev-head__text {
-        min-height: 360px;
+        column-gap: 40px;
     }
     .ev .ev-register__box {
         grid-template-columns: minmax(0, 1fr) 250px;
@@ -1404,26 +1387,41 @@
     }
     .ev .ev-head__grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 28px;
+        gap: 24px;
         margin-top: 24px;
     }
-    .ev .ev-head__text {
-        min-height: 0;
-    }
     .ev .ev-head__title {
-        font-size: 40px;
+        font-size: 34px;
     }
     .ev .ev-head__lead {
         font-size: 16.5px;
     }
+    /* The card with the button comes before the picture. */
+    .ev .ev-info {
+        order: 1;
+    }
     .ev .ev-pic {
+        order: 2;
         width: 100%;
         max-width: 440px;
         height: auto;
         aspect-ratio: 1 / 1;
     }
     .ev .ev-pic--logo {
-        padding: 24px;
+        aspect-ratio: 2 / 1;
+        padding: 28px 64px;
+    }
+    .ev .ev-info__bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 16px;
+    }
+    .ev .ev-info__bar .ev-btn {
+        align-self: stretch;
+    }
+    .ev .ev-info__status {
+        text-align: left;
     }
     .ev .ev-facts {
         grid-template-columns: repeat(2, minmax(0, 1fr));
