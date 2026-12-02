@@ -67,7 +67,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     label: 'Applications',
     items: [
-      { view: '/review', query: { form: 'application' }, label: 'Review applications', icon: 'ClipboardCheck', role: 'admin' },
+      { view: '/review', label: 'Review applications', icon: 'ClipboardCheck', role: 'admin' },
       { collection: 'waitlist-signups', icon: 'Hourglass' },
       { view: '/mailing', label: 'Mailing', icon: 'Mail', role: 'admin' },
     ],
@@ -83,7 +83,7 @@ export const ADMIN_NAV: NavSection[] = [
     label: 'Event Platform',
     items: [
       { global: 'tech-tour', icon: 'MapPinned' },
-      { view: '/review', query: { form: 'techtour' }, label: 'TechTour registrations', icon: 'Ticket', role: 'admin' },
+      { view: '/event-applications', label: 'Event applications', icon: 'Ticket', role: 'admin' },
       { collection: 'share-links', icon: 'Link2' },
       { collection: 'share-access-log', icon: 'Activity' },
     ],

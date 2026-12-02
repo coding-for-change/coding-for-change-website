@@ -1,6 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload';
 import { change, eveningStates, type EveningState } from '../lib/manage/store';
 import { techTourFormId } from '../lib/retention';
+import { eventIdOf } from '../lib/share/evening';
 import { requireAdmin } from './util';
 
 /**
@@ -15,6 +16,10 @@ import { requireAdmin } from './util';
  * gave up – or takes back such an add-back (`withdrawn: true`). Giving up an
  * evening the person never gave up stays theirs. Each is a new row with the
  * admin's email and the time; nothing is edited or deleted.
+ *
+ * An event with a registration form of its own is one evening too, key
+ * `event:<id>` (lib/share/evening.ts): for that key the POST takes a
+ * registration sent through that event's form.
  */
 
 const list: Endpoint = {
@@ -50,12 +55,21 @@ const set: Endpoint = {
         { status: 400 },
       );
     }
-    const [doc, formId] = await Promise.all([
+    const eventId = eventIdOf(option);
+    const [doc, formId, event] = await Promise.all([
       req.payload.findByID({ collection: 'form-submissions', id, depth: 0, req }).catch(() => null),
       techTourFormId(req.payload),
+      eventId == null
+        ? null
+        : req.payload.findByID({ collection: 'events', id: eventId, depth: 0, overrideAccess: true }).catch(() => null),
     ]);
     const docForm = doc && (typeof doc.form === 'object' && doc.form ? doc.form.id : doc.form);
-    if (!doc || formId == null || docForm !== formId) {
+    if (eventId != null) {
+      const eventForm = event && (typeof event.form === 'object' && event.form ? event.form.id : event.form);
+      if (!doc || eventForm == null || docForm !== eventForm) {
+        return Response.json({ error: 'No registration for this event with this id.' }, { status: 404 });
+      }
+    } else if (!doc || formId == null || docForm !== formId) {
       return Response.json({ error: 'No TechTour registration with this id.' }, { status: 404 });
     }
     // Back only what the person gave up; withdrawn again only what we added back.
