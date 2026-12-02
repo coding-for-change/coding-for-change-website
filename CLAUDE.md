@@ -95,7 +95,7 @@ Hard rules / gotchas:
 `users.role` is `member` | `editor` | `admin` (helpers and the access sets in `inner/cms/src/access/roles.ts`):
 - **member**: Google sign-in for the onboarding page only; `users.access.admin` keeps them out of the admin panel.
 - **editor**: website content, page globals incl. `tech-tour`, `forms` (definitions, not submissions), analytics (not the signups CSV, which has addresses).
-- **admin**: everything else: submissions, CVs, waitlist, consent records, share links, users, MCP API keys, `/admin/review`, `/admin/mailing`.
+- **admin**: everything else: submissions, CVs, waitlist, consent records, share links, users, MCP API keys, `/admin/review` (club forms), `/admin/event-applications` (the TechTour and every form an event uses), `/admin/mailing`.
 
 Rules when adding things:
 - A new collection/global needs explicit access from `access/roles.ts`. Never `Boolean(user)`: members now have sessions on the public site, so "logged in" no longer means "staff".
