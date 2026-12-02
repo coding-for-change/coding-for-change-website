@@ -1,7 +1,9 @@
 import type { BeforeEmail, FormattedEmail } from '@payloadcms/plugin-form-builder/types';
 import type { ChoiceKeys } from '../fields/submissionRecord';
 import { buildApplicationEmail } from './applicationEmailTemplate';
-import { eveningOf } from './share/evening';
+import { cancelNote, eventManageUrl, withCancelNote } from './manage/eventCancel';
+import { tokenOfNewRegistration } from './manage/store';
+import { eveningOf, eventOfForm } from './share/evening';
 import { buildTechTourEmail, type TechTourEmailEvening } from './techtourEmailTemplate';
 
 /** The membership application is the form titled "application" (as on /join/apply). */
@@ -22,12 +24,18 @@ const SITE_ORIGIN = () =>
  * picked) for the TechTour. Both tell the person to just reply, so a reply
  * goes to the team when the admin's entry names no reply-to address.
  *
+ * The form of an event (Events → Registration → Registration form, e.g. the
+ * Manex AI evening) keeps the admin's own confirmation text: it only gets the
+ * person's cancel link at its end, with the short-notice rule
+ * (`withEventCancelLink`).
+ *
  * Everything else passes through untouched: other forms, and any mail of these
  * forms addressed to someone else (e.g. a notification to the team). Whether
  * the confirmation goes out at all is still decided in the admin – delete the
  * form's email entry and nothing is sent.
  */
-export const brandApplicationEmails: BeforeEmail = async (emails, { data, req }) => {
+export const brandApplicationEmails: BeforeEmail = async (emails, args) => {
+  const { data, req } = args;
   if (!emails.length) return emails;
   const formId = typeof data?.form === 'object' ? data.form?.id : data?.form;
   if (formId == null) return emails;
@@ -36,7 +44,7 @@ export const brandApplicationEmails: BeforeEmail = async (emails, { data, req })
     .findByID({ collection: 'forms', id: formId, depth: 0, req })
     .catch(() => null);
   const kind = form?.title?.trim().toLowerCase();
-  if (kind !== APPLICATION_FORM_TITLE && kind !== TECHTOUR_FORM_TITLE) return emails;
+  const branded = kind === APPLICATION_FORM_TITLE || kind === TECHTOUR_FORM_TITLE;
 
   const answers = new Map<string, string>(
     ((data?.submissionData ?? []) as { field: string; value: unknown }[]).map((kv) => [
@@ -48,6 +56,8 @@ export const brandApplicationEmails: BeforeEmail = async (emails, { data, req })
   if (!applicant) return emails;
 
   const lang = req.locale === 'de' ? 'de' : 'en';
+  if (!branded) return withEventCancelLink(emails, args, formId, applicant, lang);
+
   const contactEmail = process.env.CONTACT_TO_EMAIL || 'info@codingforchange.com';
   const common = { firstName: answers.get('firstName'), lang, siteOrigin: SITE_ORIGIN(), contactEmail } as const;
   const built =
@@ -67,6 +77,40 @@ export const brandApplicationEmails: BeforeEmail = async (emails, { data, req })
       : email,
   );
 };
+
+/**
+ * A registration through the form of an event: the mail to the person gets
+ * their cancel link (/events/manage?token=…) and the short-notice rule at its
+ * end, in the language the form was sent in (lib/manage/eventCancel.ts). Any
+ * other form, and every other mail, passes through. When no token can be
+ * made the mail goes out as written – a failure here must not stop the mail.
+ */
+async function withEventCancelLink(
+  emails: FormattedEmail[],
+  args: Parameters<BeforeEmail>[1],
+  formId: number | string,
+  applicant: string,
+  lang: 'en' | 'de',
+): Promise<FormattedEmail[]> {
+  const toApplicant = (email: FormattedEmail) => email.to.trim().toLowerCase() === applicant;
+  if (!emails.some(toApplicant)) return emails;
+  const { req } = args;
+  const event = await eventOfForm(req.payload, formId, lang);
+  if (!event) return emails;
+
+  // The plugin calls `beforeEmail` from its afterChange hook: the new submission is `doc`.
+  const id = Number((args as unknown as { doc?: { id?: unknown } }).doc?.id);
+  const token = Number.isInteger(id)
+    ? await tokenOfNewRegistration(req, id).catch((err: unknown) => {
+        req.payload.logger.error({ err, msg: `[manage] no cancel link for registration ${id}` });
+        return null;
+      })
+    : null;
+  if (!token) return emails;
+
+  const note = cancelNote(lang, eventManageUrl(SITE_ORIGIN(), token));
+  return emails.map((email) => (toApplicant(email) ? withCancelNote(email, note) : email));
+}
 
 /**
  * The evenings a TechTour registration picked, in date order: the option keys

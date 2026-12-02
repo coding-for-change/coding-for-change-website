@@ -1,12 +1,15 @@
 import { randomBytes } from 'node:crypto';
-import type { Payload } from 'payload';
+import { sql, type SQL } from '@payloadcms/db-postgres/drizzle';
+import type { Payload, PayloadRequest } from 'payload';
 import { poolOf } from '../../endpoints/util';
 import { pickedKeys, type OptionRow } from '../choiceKeys';
 import { startOfBerlinDay } from '../share/evening';
 import { CHANGES_TABLE, TOKENS_TABLE, WITHDRAWALS_TABLE } from './tables';
 
 /**
- * Reading and writing the /techtour/manage tables (lib/manage/tables.ts).
+ * Reading and writing the /techtour/manage tables (lib/manage/tables.ts) –
+ * also behind the personal link of an event registration, /events/manage
+ * (lib/manage/eventCancel.ts), whose event is one "evening", `event:<id>`.
  *
  * Only ever INSERT and SELECT, and only on those tables: a registration
  * (`form_submissions`) is read through Payload as before and never written
@@ -54,6 +57,43 @@ export async function tokensFor(payload: Payload, ids: number[]): Promise<Map<nu
     [unique],
   );
   return new Map(rows.map((r) => [Number(r.submission_id), String(r.token)]));
+}
+
+/** What is used here of a drizzle transaction of Payload's postgres adapter. */
+type Transaction = {
+  execute: (query: SQL) => PromiseLike<{ rows: Array<Record<string, unknown>> }>;
+  /** A savepoint inside it: rolled back, and the error passed on, when `run` throws. */
+  transaction: <T>(run: (tx: Transaction) => Promise<T>) => Promise<T>;
+};
+
+/** The request's open transaction; null outside one, or once it is over. */
+async function transactionOf(req: PayloadRequest): Promise<Transaction | null> {
+  const id = await req.transactionID;
+  if (id == null) return null;
+  const { sessions } = req.payload.db as unknown as { sessions?: Record<string, { db?: Transaction } | undefined> };
+  return sessions?.[String(id)]?.db ?? null;
+}
+
+/**
+ * The token of a registration this request is creating, for its confirmation
+ * mail (lib/applicationEmail.ts). Payload runs the afterChange hooks – and
+ * with them the form builder's mails – before it commits, so until then the
+ * new row exists only inside the request's own transaction, and a token
+ * written through the pool (`tokensFor`) could not point at it. It is written
+ * in that transaction instead, in a savepoint, so that a failure here never
+ * takes the registration down with it. Outside a transaction, as `tokensFor`.
+ */
+export async function tokenOfNewRegistration(req: PayloadRequest, id: number): Promise<string | null> {
+  const tx = await transactionOf(req);
+  if (!tx) return (await tokensFor(req.payload, [id])).get(id) ?? null;
+  const table = sql.identifier(TOKENS_TABLE);
+  return tx.transaction(async (sp) => {
+    await sp.execute(
+      sql`INSERT INTO ${table} (submission_id, token) VALUES (${id}, ${newToken()}) ON CONFLICT DO NOTHING`,
+    );
+    const { rows } = await sp.execute(sql`SELECT token FROM ${table} WHERE submission_id = ${id} LIMIT 1`);
+    return rows[0] ? String(rows[0].token) : null;
+  });
 }
 
 /** The registration a token belongs to, or null. */
