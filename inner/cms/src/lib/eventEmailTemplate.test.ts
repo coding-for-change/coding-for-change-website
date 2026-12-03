@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildEventEmail, longDay, type EventEmailInput } from './eventEmailTemplate';
+import { buildEventEmail, longDay, messageText, styleMessage, type EventEmailInput } from './eventEmailTemplate';
 
 const base: EventEmailInput = {
   firstName: 'Nora',
@@ -16,10 +16,12 @@ const base: EventEmailInput = {
     slug: 'manex-ai-fde-evening',
     responseBy: new Date('2026-12-11T22:59:00.000Z'),
   },
+  message: null,
+  image: null,
   cancelUrl: 'https://codingforchange.com/events/manage?token=abc',
 };
 
-describe('the event confirmation mail', () => {
+describe('the event confirmation mail – built-in text', () => {
   it('is an application while people hear back on a set day', () => {
     const mail = buildEventEmail(base);
     expect(mail.subject).toBe('We got your application: Forward Deployed Engineering at Manex AI');
@@ -69,5 +71,60 @@ describe('longDay', () => {
     // 23:30 UTC on the 10th is already the 11th in Munich.
     expect(longDay(new Date('2026-12-10T23:30:00.000Z'), 'en')).toBe('Friday, 11 December');
     expect(longDay(new Date('2026-12-10T23:30:00.000Z'), 'de')).toBe('Freitag, 11. Dezember');
+  });
+});
+
+describe('the event confirmation mail – the form’s own text', () => {
+  const message = {
+    subject: 'We got your application: Manex AI',
+    html: '<div><h1 style="text-align: center">You’re in the running</h1><p>Hi Nora,</p><p>see <a href="https://example.org">this</a>.</p><ul class="bullet"><li value="1">one</li></ul></div>',
+  };
+
+  it('takes the subject and the words from the form, in the frame’s look', () => {
+    const mail = buildEventEmail({ ...base, message });
+    expect(mail.subject).toBe('We got your application: Manex AI');
+    expect(mail.html).toContain('Hi Nora,</p>');
+    expect(mail.html).not.toContain('Your application is in.');
+    expect(mail.html).toMatch(/<h1 style="margin:0 0 24px;[^"]*text-align: center">/);
+    expect(mail.html).toMatch(/<a style="color:#[0-9a-fA-F]+;text-decoration:underline;" href="https:\/\/example.org">/);
+    expect(mail.text.startsWith('You’re in the running\n\nHi Nora,')).toBe(true);
+  });
+
+  it('keeps the event card and the cancel part', () => {
+    const mail = buildEventEmail({ ...base, message });
+    expect(mail.html).toContain('Your event');
+    expect(mail.html).toContain('href="https://codingforchange.com/events/manage?token=abc"');
+  });
+
+  it('falls back to the built-in text when the form has none, and to its subject when the form gives none', () => {
+    expect(buildEventEmail({ ...base, message: { subject: 'S', html: '<div><p> </p></div>' } }).html).toContain('Your application is in.');
+    expect(buildEventEmail({ ...base, message: { ...message, subject: null } }).subject).toBe(
+      'We got your application: Forward Deployed Engineering at Manex AI',
+    );
+  });
+});
+
+describe('the event picture', () => {
+  it('shows a logo small on white and a photo at the card’s width', () => {
+    const logo = buildEventEmail({ ...base, image: { url: 'https://codingforchange.com/api/media/file/l.webp', kind: 'logo', alt: 'Manex AI' } });
+    expect(logo.html).toContain('src="https://codingforchange.com/api/media/file/l.webp" width="200" alt="Manex AI"');
+    const photo = buildEventEmail({ ...base, image: { url: 'https://x/p.webp', kind: 'photo', alt: 'A & B', ratio: 533 / 800 } });
+    expect(photo.html).toContain('width="474" alt="A &amp; B"');
+    const square = buildEventEmail({ ...base, image: { url: 'https://x/s.webp', kind: 'photo', alt: 's', ratio: 1 } });
+    expect(square.html).toContain('width="300" alt="s"');
+    expect(buildEventEmail(base).html).not.toContain('<img src="https://x');
+  });
+});
+
+describe('messageText and styleMessage', () => {
+  it('reads the words out of the form builder’s HTML', () => {
+    expect(messageText('<div><p>Hi &amp; hello</p><p></p></div>')).toBe('Hi & hello');
+    expect(messageText('<div></div>')).toBe('');
+  });
+
+  it('styles only the tags it knows and keeps the editor’s own style last', () => {
+    expect(styleMessage('<p>x</p>')).toBe('<p style="margin:0 0 1em;font-size:16px;line-height:1.7;">x</p>');
+    expect(styleMessage('<h2 style="text-align: right">t</h2>')).toMatch(/^<h2 style="margin:0 0 16px;[^"]*text-align: right">t<\/h2>$/);
+    expect(styleMessage('<strong>b</strong><em>i</em>')).toBe('<strong>b</strong><em>i</em>');
   });
 });
