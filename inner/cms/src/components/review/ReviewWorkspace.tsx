@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Banner,
@@ -35,17 +36,46 @@ import {
   type SortKey,
   type Submission,
 } from './model';
+import {
+  eventKeyOf,
+  eventOf,
+  eventsByForm,
+  eventTitleOf,
+  formLabel,
+  linkedForm,
+  otherScope,
+  REVIEW_HEADINGS,
+  REVIEW_PATHS,
+  scopeOfForm,
+  tabsOf,
+  type EventRow,
+  type ReviewScope,
+} from './scope';
 import { PageHeader } from '../shared/PageHeader';
 import './review.css';
 
 /**
- * /admin/review – go through the applications (or TechTour registrations) one
- * by one: the answers under their questions, the CV beside them, a score from
- * 1 to 10, a decision and notes. Everything saves as it is set, to the same
- * fields the submission's own admin page and the Excel export use.
+ * Go through what came in through the forms one by one: the answers under
+ * their questions, the CV beside them, a score from 1 to 10, a decision and
+ * notes. Everything saves as it is set, to the same fields the submission's
+ * own admin page and the Excel export use.
+ *
+ * Two views, one per `scope` (scope.ts): "Review applications"
+ * (/admin/review) has the club's forms as tabs – the membership application
+ * first, then every other form something came in through – and "Event
+ * applications" (/admin/event-applications) the TechTour and every form an
+ * event registers through, newest first. A link to a form of the other view
+ * (an old /admin/review?form=techtour&id=12, say) goes on to it, query and
+ * all, and so does "Also in …" under a person for a form of the other view.
  *
  * Keyboard: ↑/↓ (or K/J) move through the list, 1–9 and 0 (= 10) score,
  * A / U / R decide, N jumps to the notes, / to the search.
+ *
+ * An event's own form has no evenings to pick: its one "evening" is the event,
+ * under the key `event:<id>` (lib/share/evening.ts). The host's side – the
+ * counts, the decision in the list, the host decisions under the person, the
+ * withdrawals and the host's rating – shows for it as for a TechTour evening
+ * picked in the filter, and "Share with the host" makes a share link for it.
  *
  * TechTour registrations can also be marked "Coding for Change member" (M):
  * the host page shows it as a badge and the mass mail can go to members only.
@@ -66,7 +96,7 @@ import './review.css';
  * left alone – and can be undone right after.
  */
 
-type Props = { apiRoute: string; adminRoute: string };
+type Props = { scope: ReviewScope; apiRoute: string; adminRoute: string };
 
 /** Per registration id, each evening given up or added back since: its newest state. */
 type EveningState = { withdrawn: boolean; at: string; by: string };
@@ -78,11 +108,6 @@ type HostMarks = {
   scores: Record<number, Record<string, number>>;
   moves: Record<number, Record<string, MoveUp>>;
 };
-
-/** These two first, in this order; any other form after them, by title. */
-const FORM_ORDER = ['application', 'techtour'];
-const FORM_NAMES: Record<string, string> = { application: 'Applications', techtour: 'TechTour' };
-const formName = (f: FormDoc) => FORM_NAMES[f.title.trim().toLowerCase()] ?? f.title;
 
 const DECISIONS = REVIEW_STATUSES.filter((s) => s.value !== 'unreviewed');
 const DECISION_KEYS: Record<string, ReviewStatus> = { a: 'accepted', u: 'unsure', r: 'rejected' };
@@ -126,8 +151,11 @@ const isTyping = (target: EventTarget | null) => {
   );
 };
 
-export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
+export function ReviewWorkspace({ scope, apiRoute, adminRoute }: Props) {
+  const router = useRouter();
   const [forms, setForms] = useState<FormDoc[]>([]);
+  // The events with a registration form of their own: which forms are event forms.
+  const [events, setEvents] = useState<EventRow[]>([]);
   const [subs, setSubs] = useState<Submission[]>([]);
   const [files, setFiles] = useState<Map<number, FileDoc>>(new Map());
   const [members, setMembers] = useState<Set<number>>(new Set());
@@ -139,6 +167,8 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // On the way to the other view, for a link to one of its forms.
+  const [leaving, setLeaving] = useState(false);
 
   const [formId, setFormId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -160,8 +190,11 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
     setError(null);
     (async () => {
       try {
-        const [formDocs, subDocs, fileDocs, memberIds, withdrawn, sentMails, hostMarks, appStages] = await Promise.all([
+        const [formDocs, eventDocs, subDocs, fileDocs, memberIds, withdrawn, sentMails, hostMarks, appStages] = await Promise.all([
           fetchAll<FormDoc>(`${apiRoute}/forms?depth=0&locale=en`),
+          fetchAll<EventRow>(
+            `${apiRoute}/events?depth=0&locale=en&select[title]=true&select[shortTitle]=true&select[startsAt]=true&select[form]=true`,
+          ),
           fetchAll<Submission>(`${apiRoute}/form-submissions?depth=0&sort=-createdAt`),
           fetchAll<FileDoc>(`${apiRoute}/applicant-files?depth=0`),
           fetch(`${apiRoute}/techtour/members`, { credentials: 'include' }).then(async (res) => {
@@ -189,6 +222,7 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
         ]);
         if (cancelled) return;
         setForms(formDocs);
+        setEvents(eventDocs);
         setSubs(subDocs);
         setFiles(new Map(fileDocs.map((f) => [f.id, f])));
         setMembers(new Set(memberIds));
@@ -207,35 +241,32 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
     };
   }, [apiRoute, reloadKey]);
 
-  // ---- forms, in a fixed order, with their counts ----------------------------
+  // ---- this view's forms, in their order, with their counts -------------------
   const counts = useMemo(() => {
     const map = new Map<number, number>();
     for (const s of subs) map.set(formIdOf(s), (map.get(formIdOf(s)) ?? 0) + 1);
     return map;
   }, [subs]);
 
-  const tabs = useMemo(() => {
-    const rank = (f: FormDoc) => {
-      const i = FORM_ORDER.indexOf(f.title.trim().toLowerCase());
-      return i === -1 ? FORM_ORDER.length : i;
-    };
-    return forms
-      .filter((f) => rank(f) < FORM_ORDER.length || (counts.get(f.id) ?? 0) > 0)
-      .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
-  }, [forms, counts]);
+  const eventByForm = useMemo(() => eventsByForm(events), [events]);
+  const tabs = useMemo(() => tabsOf(scope, forms, subs, eventByForm), [scope, forms, subs, eventByForm]);
 
-  // Start where the URL says (?form=techtour&id=12), else on the first tab.
+  // Start where the URL says (?form=techtour&id=12), else on the first tab. A
+  // form of the other view is opened there, with the same query.
   useEffect(() => {
-    if (loading || formId !== null || tabs.length === 0) return;
-    const params = new URLSearchParams(window.location.search);
-    const wantedForm = params.get('form')?.toLowerCase();
-    const wantedId = Number(params.get('id'));
-    const fromUrl = tabs.find((f) => f.title.trim().toLowerCase() === wantedForm);
-    const sub = subs.find((s) => s.id === wantedId);
-    const start = sub ? tabs.find((f) => f.id === formIdOf(sub)) : (fromUrl ?? tabs[0]);
-    setFormId(start?.id ?? tabs[0].id);
-    if (sub) setSelectedId(sub.id);
-  }, [loading, formId, tabs, subs]);
+    if (loading || leaving || formId !== null) return;
+    const linked = linkedForm(window.location.search, forms, subs);
+    if (linked && scopeOfForm(linked, eventByForm) !== scope) {
+      setLeaving(true);
+      router.replace(`${adminRoute}${REVIEW_PATHS[otherScope(scope)]}${window.location.search}`);
+      return;
+    }
+    if (tabs.length === 0) return;
+    const start = (linked && tabs.find((f) => f.id === linked.id)) || tabs[0];
+    const sub = subs.find((s) => s.id === Number(new URLSearchParams(window.location.search).get('id')));
+    setFormId(start.id);
+    if (sub && formIdOf(sub) === start.id) setSelectedId(sub.id);
+  }, [loading, leaving, formId, forms, subs, tabs, eventByForm, scope, adminRoute, router]);
 
   const form = useMemo(() => forms.find((f) => f.id === formId), [forms, formId]);
   /** When the person gave this evening up, if it is given up now. */
@@ -245,13 +276,19 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
   );
   const techTour = form?.title.trim().toLowerCase() === 'techtour';
   const applications = form?.title.trim().toLowerCase() === 'application';
+  /** An event's own form: its event, and the key the host's side of it is filed under (`event:<id>`). */
+  const event = useMemo(() => eventOf(form, eventByForm), [form, eventByForm]);
+  const eventKey = useMemo(() => eventKeyOf(form, eventByForm), [form, eventByForm]);
   /** Mails sent through the mailing tool, per lower-cased address, newest first. */
   const mailsByEmail = useMemo(() => {
     const map = new Map<string, PersonMail[]>();
     for (const m of mails) map.set(m.email, [...(map.get(m.email) ?? []), m]);
     return map;
   }, [mails]);
-  const choiceField = useMemo(() => choiceFieldOf(form), [form]);
+  // The TechTour's "which evenings"; an event's own form has none to pick – its one evening is the event.
+  const choiceField = useMemo(() => (event ? undefined : choiceFieldOf(form)), [form, event]);
+  /** The evening whose host side shows: an event form's event, always, or the one picked in the filter. */
+  const evening = eventKey ?? (choiceField?.name && choiceFilter !== 'all' ? choiceFilter : null);
   const people = useMemo(() => byEmail(subs), [subs]);
   const formTitleById = useMemo(() => new Map(forms.map((f) => [f.id, f])), [forms]);
 
@@ -265,13 +302,16 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
   }, [inForm]);
   const scored = useMemo(() => inForm.filter((s) => s.reviewScore != null).length, [inForm]);
 
-  // With one evening picked: where its host stands. Whoever gave it up is no
-  // longer on it, as on the host's page – counted apart.
+  // With one evening picked (an event form's always is): where its host
+  // stands. Whoever gave it up is no longer on it, as on the host's page –
+  // counted apart. Everyone who registered through an event's form is on it.
   const hostCounts = useMemo(() => {
-    if (!choiceField?.name || choiceFilter === 'all') return null;
-    const picked = inForm.filter((s) => choiceKeysOf(form, s, choiceField.name!).includes(choiceFilter));
-    const on = picked.filter((s) => !gaveUpAt(s.id, choiceFilter));
-    const n = (d: string | null) => on.filter((s) => hostDecisionOf(s, choiceFilter) === d).length;
+    if (!evening) return null;
+    const picked = eventKey
+      ? inForm
+      : inForm.filter((s) => choiceKeysOf(form, s, choiceField?.name ?? '').includes(evening));
+    const on = picked.filter((s) => !gaveUpAt(s.id, evening));
+    const n = (d: string | null) => on.filter((s) => hostDecisionOf(s, evening) === d).length;
     return {
       total: on.length,
       admitted: n('admitted'),
@@ -280,7 +320,7 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
       waiting: n(null),
       withdrew: picked.length - on.length,
     };
-  }, [inForm, form, choiceField, choiceFilter, gaveUpAt]);
+  }, [inForm, form, choiceField, evening, eventKey, gaveUpAt]);
 
   const matches = useCallback(
     (s: Submission) => {
@@ -520,10 +560,11 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
   }, [selected, techTour, members, apiRoute]);
 
   // A membership application's stage after the review, its own endpoint, in the
-  // same queue. Clicking the current stage again clears it.
+  // same queue. Clicking the current stage again clears it. Only in "Review
+  // applications": the TechTour and the events have none.
   const pickStage = useCallback(
     (value: ApplicationStage) => {
-      if (!selected || techTour) return;
+      if (!selected || scope !== 'club') return;
       const id = selected.id;
       const before = stages[id] ?? null;
       const stage = before === value ? null : value;
@@ -554,7 +595,7 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
       );
       queues.current.set(id, next);
     },
-    [selected, techTour, stages, apiRoute],
+    [selected, scope, stages, apiRoute],
   );
 
   // Add an evening the person gave up back (or undo that), in the same queue.
@@ -627,14 +668,14 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
   };
 
   // ---- render --------------------------------------------------------------------
-  const heading = 'Review applications';
-  if (loading || error || tabs.length === 0)
+  const heading = REVIEW_HEADINGS[scope];
+  if (loading || leaving || error || tabs.length === 0)
     return (
       <div className="rv rv--message">
         <SetStepNav nav={[{ label: heading }]} />
         <PageHeader title={heading} />
-        {loading && <p className="rv-empty">Loading submissions…</p>}
-        {!loading && error && (
+        {(loading || leaving) && <p className="rv-empty">Loading submissions…</p>}
+        {!loading && !leaving && error && (
           <Banner type="error">
             {error}{' '}
             <Button buttonStyle="pill" size="small" margin={false} onClick={() => setReloadKey((k) => k + 1)}>
@@ -642,7 +683,7 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
             </Button>
           </Banner>
         )}
-        {!loading && !error && <p className="rv-empty">No forms yet.</p>}
+        {!loading && !leaving && !error && <p className="rv-empty">No forms yet.</p>}
       </div>
     );
 
@@ -650,10 +691,21 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
   const rows = selected ? answerRows(form, selected) : [];
   const cvs = selected ? filesOf(selected, files) : [];
   const others = selected && person?.email ? (people.get(person.email.toLowerCase()) ?? []).filter((s) => s.id !== selected.id) : [];
+  // The host's side under the person: each TechTour evening they picked, or an event form's one event.
+  const hostRows: { key: string; label: string }[] = !selected
+    ? []
+    : event && eventKey
+      ? [{ key: eventKey, label: eventTitleOf(event) }]
+      : choiceField?.name
+        ? choiceKeysOf(form, selected, choiceField.name).map((key) => ({
+            key,
+            label: choiceField.options?.find((o) => o.value === key)?.label ?? key,
+          }))
+        : [];
   const exportHref = form ? `${apiRoute}/submissions-export.xlsx?form=${encodeURIComponent(form.title)}` : undefined;
 
   const summary = hostCounts
-    ? `${hostCounts.total} registered for this evening · the host admitted ${hostCounts.admitted}, waitlisted ${hostCounts.waitlisted}, declined ${hostCounts.declined}, ${hostCounts.waiting} still open${hostCounts.withdrew ? ` · ${hostCounts.withdrew} withdrew` : ''}`
+    ? `${hostCounts.total} registered${eventKey ? '' : ' for this evening'} · the host admitted ${hostCounts.admitted}, waitlisted ${hostCounts.waitlisted}, declined ${hostCounts.declined}, ${hostCounts.waiting} still open${hostCounts.withdrew ? ` · ${hostCounts.withdrew} withdrew` : ''}`
     : `${scored} of ${inForm.length} scored · ${statusCounts.accepted ?? 0} accepted · ${statusCounts.unsure ?? 0} unsure · ${statusCounts.rejected ?? 0} rejected`;
 
   const statusOptions = (['all', 'unreviewed', ...DECISIONS.map((d) => d.value)] as StatusFilter[]).map((key) => ({
@@ -751,7 +803,7 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
                 disabled={f.id === formId}
                 onClick={() => switchForm(f.id)}
               >
-                {formName(f)}
+                {formLabel(f, eventByForm)}
                 <span className="rv-tabs__count">{counts.get(f.id) ?? 0}</span>
               </Button>
             ))}
@@ -788,19 +840,19 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
             />
           )}
           <FilterMenu label="Sort" value={sort} options={SORTS.map((o) => ({ value: o.key, label: o.label }))} onChange={(v) => setSort(v as SortKey)} showValue />
-          {choiceField?.name && (
+          {(choiceField?.name || eventKey) && (
             <Button
               buttonStyle="pill"
               size="small"
               margin={false}
               el="link"
               to={
-                choiceFilter === 'all'
-                  ? `${adminRoute}/collections/share-links`
-                  : `${adminRoute}/collections/share-links/create?option=${encodeURIComponent(choiceFilter)}`
+                evening
+                  ? `${adminRoute}/collections/share-links/create?option=${encodeURIComponent(evening)}`
+                  : `${adminRoute}/collections/share-links`
               }
             >
-              {choiceFilter === 'all' ? 'Host share links' : 'Share with the host'}
+              {evening ? 'Share with the host' : 'Host share links'}
             </Button>
           )}
         </div>
@@ -812,8 +864,8 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
           {list.map((s) => {
             const p = personOf(s);
             const also = (people.get(p.email.toLowerCase()) ?? []).filter((o) => o.id !== s.id);
-            const gaveUp = choiceFilter !== 'all' ? gaveUpAt(s.id, choiceFilter) : undefined;
-            const host = choiceFilter !== 'all' && !gaveUp ? hostDecisionOf(s, choiceFilter) : null;
+            const gaveUp = evening ? gaveUpAt(s.id, evening) : undefined;
+            const host = evening && !gaveUp ? hostDecisionOf(s, evening) : null;
             return (
               <button
                 key={s.id}
@@ -868,7 +920,7 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
                     </span>
                   )}
                   {also.length > 0 && (
-                    <span className="rv-badge" title={also.map((o) => formName(formTitleById.get(formIdOf(o)) ?? { id: 0, title: '?' })).join(', ')}>
+                    <span className="rv-badge" title={also.map((o) => formLabel(formTitleById.get(formIdOf(o)) ?? { id: 0, title: '?' }, eventByForm)).join(', ')}>
                       +{also.length}
                     </span>
                   )}
@@ -962,7 +1014,7 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
                     </span>
                   </div>
                 </div>
-                {!techTour && (
+                {scope === 'club' && (
                   <div className="rv-review__field">
                     <span className="field-label">Interview &amp; admission</span>
                     <div className="rv-segments" role="group" aria-label="Interview and admission">
@@ -1051,6 +1103,13 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
                         key={o.id}
                         type="info"
                         onClick={() => {
+                          // A form of the other view: the person is opened there.
+                          if (of && scopeOfForm(of, eventByForm) !== scope) {
+                            flushNotes();
+                            const to = new URLSearchParams({ form: of.title.trim().toLowerCase(), id: String(o.id) });
+                            router.push(`${adminRoute}${REVIEW_PATHS[otherScope(scope)]}?${to}`);
+                            return;
+                          }
                           if (formIdOf(o) !== formId) {
                             flushNotes();
                             setFormId(formIdOf(o));
@@ -1061,7 +1120,7 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
                           select(o.id);
                         }}
                       >
-                        <strong>{formIdOf(o) === formId ? 'Sent this form again' : `Also in ${of ? formName(of) : 'another form'}`}</strong>
+                        <strong>{formIdOf(o) === formId ? 'Sent this form again' : `Also in ${of ? formLabel(of, eventByForm) : 'another form'}`}</strong>
                         {' · '}
                         {day.format(new Date(o.createdAt))}
                         {labels.length > 0 && ` · ${labels.join(', ')}`}
@@ -1072,13 +1131,12 @@ export function ReviewWorkspace({ apiRoute, adminRoute }: Props) {
                 </div>
               )}
 
-              {choiceField?.name && choiceKeysOf(form, selected, choiceField.name).length > 0 && (
+              {hostRows.length > 0 && (
                 <section className="rv-section" aria-label="Host decisions">
                   <span className="field-label">Host decisions</span>
                   <ul className="rv-hosts">
-                    {choiceKeysOf(form, selected, choiceField.name).map((key) => {
+                    {hostRows.map(({ key, label }) => {
                       const d = selected.hostDecisions?.[key];
-                      const label = choiceField.options?.find((o) => o.value === key)?.label ?? key;
                       // The host share links leave out anyone who did not agree
                       // to it (lib/sharingConsent.ts) – say so rather than wait.
                       const shared = consentedToSharing(selected);

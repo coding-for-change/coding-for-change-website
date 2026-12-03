@@ -7,13 +7,20 @@ import type { Payload, PayloadRequest } from 'payload';
  * date – the way /techtour/apply matches the rows a visitor ticks to the
  * options it stores – because the option keys predate some of the companies
  * (`wed-quantumblack` is QuantCo's evening now).
+ *
+ * An event with a registration form of its own (Events → Registration →
+ * Registration form, e.g. the Manex AI evening) is one "evening" too: the
+ * event. Its key is `event:<id>` (`eventOption`) – in a share link's
+ * `option`, under `hostDecisions` on a registration, in the host's ratings and
+ * waitlist, and in the withdrawals of the personal link (lib/manage/store.ts).
+ * Everyone who registered through the form is on it; there is nothing to pick.
  */
 
 export type Evening = {
   option: string;
-  /** The option's label, e.g. "Wed 11 Nov · QuantCo". */
+  /** The option's label, e.g. "Wed 11 Nov · QuantCo"; for an event "Thu 17 Dec · <its short title>". */
   label: string;
-  /** The multi-select question the option belongs to (usually "events"). */
+  /** The multi-select question the option belongs to (usually "events"); '' for an event's own form. */
   field: string;
   date: Date | null;
   company: string | null;
@@ -79,9 +86,106 @@ export const labelDay = (label?: string | null): { day: number; month: number } 
 export const eveningsFieldOf = (fields: Block[] | null | undefined): Block | undefined =>
   (fields ?? []).find((b) => b.blockType === 'checkboxGroup' && b.name && (b.options?.length ?? 0) > 0);
 
+/** The prefix of an event's key (`event:4`). */
+export const EVENT_OPTION_PREFIX = 'event:';
+
+/** The key of an event with a registration form of its own: `event:<id>`. */
+export const eventOption = (id: number | string): string => `${EVENT_OPTION_PREFIX}${id}`;
+
+/** The event id in an `event:<id>` key; null for a TechTour evening's key or anything else. */
+export const eventIdOf = (option: string | null | undefined): number | null => {
+  const m = /^event:(\d{1,9})$/.exec(String(option ?? '').trim());
+  return m ? Number(m[1]) : null;
+};
+
+/** What the share links and the personal link read of an event (collections/Events.ts). */
+export type EventDoc = {
+  id: number;
+  title?: string | null;
+  shortTitle?: string | null;
+  slug?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  location?: string | null;
+  registrationMode?: string | null;
+  form?: number | { id: number } | null;
+  image?: number | { id: number } | null;
+  imageKind?: string | null;
+  deadline?: string | null;
+  responseBy?: string | null;
+};
+
+const idOf = (v: number | { id: number } | null | undefined): number | null =>
+  v == null ? null : typeof v === 'object' ? v.id : v;
+
+/**
+ * The event whose registration form this is – the latest, should several use
+ * it – or null for any other form (the TechTour's, the membership
+ * application's). Without `req` on purpose: a local-API read with a `locale`
+ * writes it onto the request (see scopeOf in registrations.ts).
+ */
+export async function eventOfForm(
+  payload: Payload,
+  formId: number | string | { id: number },
+  locale: 'en' | 'de' = 'en',
+): Promise<EventDoc | null> {
+  const id = typeof formId === 'object' ? formId.id : formId;
+  const { docs } = await payload
+    .find({
+      collection: 'events',
+      where: { form: { equals: id } },
+      sort: '-startsAt',
+      depth: 0,
+      limit: 1,
+      locale,
+      overrideAccess: true,
+    })
+    .catch(() => ({ docs: [] as unknown[] }));
+  return (docs[0] as EventDoc | undefined) ?? null;
+}
+
+/** "Thu 17 Dec", in Munich – the shape a TechTour option's label starts with. */
+export const dayLabel = (date: Date): string => {
+  const p = berlinParts(date);
+  return `${p.weekday} ${Number(p.day)} ${MONTHS[Number(p.month) - 1]}`;
+};
+
+const berlinTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+
+/** An event's own "evening" (see the top of this file); null unless the event exists and uses this form. */
+async function eventEvening(
+  payload: Payload,
+  formId: number | string,
+  option: string,
+  locale: 'en' | 'de',
+): Promise<Evening | null> {
+  const id = eventIdOf(option);
+  if (id == null) return null;
+  const ev = (await payload
+    .findByID({ collection: 'events', id, depth: 0, locale, overrideAccess: true })
+    .catch(() => null)) as EventDoc | null;
+  if (!ev || String(idOf(ev.form)) !== String(formId)) return null;
+  const date = ev.startsAt ? new Date(ev.startsAt) : null;
+  const name = ev.shortTitle?.trim() || ev.title?.trim() || `Event ${ev.id}`;
+  return {
+    option: eventOption(ev.id),
+    label: date ? `${dayLabel(date)} · ${name}` : name,
+    field: '',
+    date,
+    company: null,
+    title: ev.title?.trim() || null,
+    time: date ? berlinTime.format(date) : null,
+    location: ev.location?.trim() || null,
+    // The picture shows in the host page's bar only when it is the company's logo.
+    logo: ev.imageKind === 'logo' ? idOf(ev.image) : null,
+    todos: [],
+  };
+}
+
 /**
  * `locale` is the language of the page's wording (headline, time, place). The
  * option is always matched in English: its label's date is read as "Wed 11 Nov".
+ * An `event:<id>` key is the event itself, when it uses this form.
  */
 export async function eveningOf(
   payload: Payload,
@@ -91,6 +195,7 @@ export async function eveningOf(
   locale: 'en' | 'de' = 'en',
 ): Promise<Evening | null> {
   const id = typeof formId === 'object' ? formId.id : formId;
+  if (eventIdOf(option) != null) return eventEvening(payload, id, option, locale);
   const form = await payload
     .findByID({ collection: 'forms', id, depth: 0, locale: 'en', req })
     .catch(() => null);

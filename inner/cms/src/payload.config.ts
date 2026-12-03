@@ -400,12 +400,19 @@ export default buildConfig({
           path: '/analytics',
           exact: true,
         },
-        // Going through applications and TechTour registrations one by one:
-        // answers, CV, score, decision, notes (components/review/). Guards
-        // auth itself, like the dashboard.
+        // Going through applications and registrations one by one: answers,
+        // CV, score, decision, notes (components/review/). One component, two
+        // views: the club's forms here, the TechTour and the events' own
+        // forms at /event-applications – it tells them apart by the path
+        // (components/review/scope.ts). Guards auth itself, like the dashboard.
         reviewWorkspace: {
           Component: '/components/review/ReviewView#ReviewView',
           path: '/review',
+          exact: true,
+        },
+        eventApplications: {
+          Component: '/components/review/ReviewView#ReviewView',
+          path: '/event-applications',
           exact: true,
         },
         // Writing to the people in the CMS – applications first – in groups,

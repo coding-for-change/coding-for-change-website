@@ -11,9 +11,11 @@ export function buildShareCodeEmail(input: {
   title: string;
   siteOrigin: string;
   contactEmail: string;
+  /** The link is for an event with its own form (`event:<id>`), not a TechTour evening. */
+  forEvent?: boolean;
 }): { subject: string; html: string; text: string } {
   const { code, title, siteOrigin, contactEmail } = input;
-  const subject = `${code} is your code for the Tech Tour registrations`;
+  const subject = `${code} is your code for the ${input.forEvent ? 'event' : 'Tech Tour'} registrations`;
   const text = [
     `Your code: ${code}`,
     `It signs you in to the registrations for "${title}" and works for 10 minutes.`,

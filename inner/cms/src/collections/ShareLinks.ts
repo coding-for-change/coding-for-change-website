@@ -1,7 +1,7 @@
 import type { CollectionConfig, CollectionBeforeValidateHook, CollectionBeforeDeleteHook } from 'payload';
 import { APIError } from 'payload';
 import { randomBytes } from 'node:crypto';
-import { endOfEventWeek, eveningOf } from '../lib/share/evening';
+import { endOfEventWeek, eveningOf, eventIdOf } from '../lib/share/evening';
 import { adminOnlyAccess } from '../access/roles';
 
 /**
@@ -10,6 +10,11 @@ import { adminOnlyAccess } from '../access/roles';
  * address, see the registrations for their evening whose senders agreed to it
  * – name, CV and the other answers, never the email address – and admit or
  * decline each person. The page and its endpoints are in endpoints/share.ts.
+ *
+ * The "evening" can also be an event with a registration form of its own (a
+ * company evening such as Manex AI's): its key is `event:<id>`
+ * (lib/share/evening.ts), the event decides the form, and the host sees
+ * everyone who registered through it and agreed to share.
  *
  * The link stops working at `expiresAt` (filled in as the end of the event
  * week when left empty, which is what the Datenschutz promises at the
@@ -31,7 +36,22 @@ const fillDefaults: CollectionBeforeValidateHook = async ({ data, operation, ori
   // The token is made once, here, and never taken from a request.
   data.token = operation === 'create' ? randomBytes(24).toString('base64url') : originalDoc?.token;
 
-  if (!data.form) {
+  // An event's link reads the event's own registration form, whatever form
+  // was set before: the event decides it.
+  const eventId = eventIdOf(data.option ?? originalDoc?.option);
+  if (eventId != null) {
+    const event = (await req.payload
+      .findByID({ collection: 'events', id: eventId, depth: 0, overrideAccess: true, req })
+      .catch(() => null)) as { form?: number | { id: number } | null } | null;
+    const form = typeof event?.form === 'object' && event.form ? event.form.id : event?.form;
+    if (form == null) {
+      throw new APIError(
+        'This event has no registration form of its own (Events → Registration → Registration form).',
+        400,
+      );
+    }
+    data.form = form;
+  } else if (!data.form) {
     const forms = await req.payload.find({
       collection: 'forms',
       where: { title: { equals: TECHTOUR_FORM_TITLE } },
@@ -58,7 +78,9 @@ const fillDefaults: CollectionBeforeValidateHook = async ({ data, operation, ori
   // TechTour page does not know, the end date has to be set by hand.
   if (!data.expiresAt && data.option) {
     throw new APIError(
-      'Set "Expires" – the TechTour page has no date for this evening (at the latest the end of the event week).',
+      eventId != null
+        ? 'Set "Expires" – the event has no date (at the latest the end of the event week).'
+        : 'Set "Expires" – the TechTour page has no date for this evening (at the latest the end of the event week).',
       400,
     );
   }
@@ -85,7 +107,7 @@ export const ShareLinks: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'expiresAt', 'blocked', 'updatedAt'],
     description:
-      'One private link per TechTour evening for its host company. The contacts listed sign in with a code sent to their address, see the registrations for that evening from everyone who agreed to it (name, CV, other answers – never the email address) and admit or decline each person – with "Waitlist" ticked, also put them on a waitlist. The link expires on its own; tick "Blocked" to stop it at once. Every sign-in, CV opened and decision is listed under "Host link activity".',
+      'One private link per TechTour evening – or per event with its own registration form – for its host company. The contacts listed sign in with a code sent to their address, see the registrations for that evening from everyone who agreed to it (name, CV, other answers – never the email address) and admit or decline each person – with "Waitlist" ticked, also put them on a waitlist. The link expires on its own; tick "Blocked" to stop it at once. Every sign-in, CV opened and decision is listed under "Host link activity".',
   },
   access: adminOnlyAccess,
   hooks: {
@@ -105,9 +127,10 @@ export const ShareLinks: CollectionConfig = {
       name: 'option',
       type: 'text',
       required: true,
-      label: 'Evening',
+      label: 'Evening or event',
       admin: {
-        description: 'The host sees everyone who registered for this evening.',
+        description:
+          'The host sees everyone who registered for this evening – for an event with its own registration form, everyone who registered through that form.',
         components: { Field: '/components/share/EveningField#EveningField' },
       },
     },
@@ -189,7 +212,8 @@ export const ShareLinks: CollectionConfig = {
       label: 'Move up from the waitlist until',
       admin: {
         position: 'sidebar',
-        condition: (data) => data?.waitlist === true,
+        // Moving up needs the personal TechTour link (lib/share/moveUp.ts) – not for an event's link.
+        condition: (data) => data?.waitlist === true && eventIdOf(data?.option) == null,
         date: { pickerAppearance: 'dayAndTime' },
         description:
           'Set it only once the first acceptance mails for this evening have gone out. Until then, whenever an admitted person gives the evening up through their own link, the first person on the waitlist is admitted at once and gets a mail with their own link. Empty or past: a freed spot stays open for the host.',
@@ -201,7 +225,8 @@ export const ShareLinks: CollectionConfig = {
       relationTo: 'forms',
       admin: {
         position: 'sidebar',
-        description: 'The registration form – the one titled "techtour" unless you pick another.',
+        description:
+          'The registration form – the one titled "techtour" unless you pick another. For an event: its own registration form, filled in on save.',
       },
     },
     {

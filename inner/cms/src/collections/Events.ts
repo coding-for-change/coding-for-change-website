@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload';
 import { contentAccess } from '../access/roles';
+import { eventManageEndpoints } from '../endpoints/eventManage';
 import { EVENT_TYPES, EVENT_TYPE_LABELS, slugify } from '../lib/eventDefaults';
 
 /**
@@ -44,6 +45,10 @@ export const Events: CollectionConfig = {
   },
   defaultSort: '-startsAt',
   access: contentAccess,
+  // A registrant's personal link, /api/events/manage (endpoints/eventManage.ts).
+  // Here and not with the root endpoints: Payload sends every /api/events/…
+  // request to this collection. No column, no migration.
+  endpoints: eventManageEndpoints,
   hooks: {
     beforeValidate: [
       ({ data }) => {

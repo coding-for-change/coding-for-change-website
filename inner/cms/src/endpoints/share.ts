@@ -4,7 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { ShareAction } from '../collections/ShareAccessLog';
 import { buildShareCodeEmail } from '../lib/share/codeEmail';
-import { eveningOf } from '../lib/share/evening';
+import { eveningOf, eventIdOf } from '../lib/share/evening';
 import { sharePage, type PageInput } from '../lib/share/page';
 import { inTurn } from '../lib/share/moveUp';
 import {
@@ -204,7 +204,13 @@ const requestCode: Endpoint = {
     if (isRecipient(ctx.link, email)) {
       const code = issueCode(ctx.link.id, email);
       if (code) {
-        const mail = buildShareCodeEmail({ code, title: ctx.link.title, siteOrigin: SITE_ORIGIN(), contactEmail: CONTACT() });
+        const mail = buildShareCodeEmail({
+          code,
+          title: ctx.link.title,
+          siteOrigin: SITE_ORIGIN(),
+          contactEmail: CONTACT(),
+          forEvent: eventIdOf(ctx.link.option) != null,
+        });
         try {
           await req.payload.sendEmail({ to: email, subject: mail.subject, html: mail.html, text: mail.text });
           await log(req, ctx.link, email, 'code');
