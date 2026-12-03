@@ -96,7 +96,7 @@ const MONTHS = {
  * "Mon 9 Nov" / "Mo 9. Nov" – the form's own option labels, in Munich time
  * (an evening at 00:30 UTC is still the day before there).
  */
-const evenDate = (date: Date, lang: 'en' | 'de'): string => {
+export const evenDate = (date: Date, lang: 'en' | 'de'): string => {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Europe/Berlin',
@@ -120,7 +120,7 @@ const evenDate = (date: Date, lang: 'en' | 'de'): string => {
  * `known` in inner/src/lib/techTour.ts (the CMS cannot import from the inner
  * app).
  */
-const known = (value?: string | null): string => {
+export const known = (value?: string | null): string => {
   const v = value?.trim() ?? '';
   return /^(tb[acd]|n\/?a|[-–—?]+)$/i.test(v) ? '' : v;
 };
