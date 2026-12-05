@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 
 /**
  * Upload links for the Media collection – how Claude (or anything else holding
@@ -141,7 +141,7 @@ export async function checkImage(data: Buffer): Promise<CheckedImage | { error: 
         'SVG is not accepted here (it can carry scripts). Convert it to PNG first, about 1600 px wide – e.g. `rsvg-convert -w 1600 logo.svg -o logo.png` – and upload the PNG.',
     };
   }
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     meta = await sharp(data, { limitInputPixels: MAX_PIXELS, failOn: 'error' }).metadata();
   } catch (err) {

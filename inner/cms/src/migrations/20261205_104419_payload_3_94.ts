@@ -1,0 +1,125 @@
+import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  await db.execute(sql`
+   CREATE INDEX "projects_technologies_locales_parent_id_idx" ON "projects_technologies_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_links_locales_parent_id_idx" ON "projects_links_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_team_locales_parent_id_idx" ON "projects_team_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_text_locales_parent_id_idx" ON "projects_blocks_text_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_quote_locales_parent_id_idx" ON "projects_blocks_quote_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_gallery_images_locales_parent_id_idx" ON "projects_blocks_gallery_images_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_gallery_locales_parent_id_idx" ON "projects_blocks_gallery_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_demo_locales_parent_id_idx" ON "projects_blocks_demo_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_timeline_points_locales_parent_id_idx" ON "projects_blocks_timeline_points_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_timeline_locales_parent_id_idx" ON "projects_blocks_timeline_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_team_members_locales_parent_id_idx" ON "projects_blocks_team_members_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_team_locales_parent_id_idx" ON "projects_blocks_team_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_blocks_faq_items_locales_parent_id_idx" ON "projects_blocks_faq_items_locales" USING btree ("_parent_id");
+  CREATE INDEX "projects_locales_parent_id_idx" ON "projects_locales" USING btree ("_parent_id");
+  CREATE INDEX "team_team_memberships_locales_parent_id_idx" ON "team_team_memberships_locales" USING btree ("_parent_id");
+  CREATE INDEX "team_locales_parent_id_idx" ON "team_locales" USING btree ("_parent_id");
+  CREATE INDEX "team_groups_locales_parent_id_idx" ON "team_groups_locales" USING btree ("_parent_id");
+  CREATE INDEX "events_good_fit_locales_parent_id_idx" ON "events_good_fit_locales" USING btree ("_parent_id");
+  CREATE INDEX "events_program_locales_parent_id_idx" ON "events_program_locales" USING btree ("_parent_id");
+  CREATE INDEX "events_next_steps_locales_parent_id_idx" ON "events_next_steps_locales" USING btree ("_parent_id");
+  CREATE INDEX "events_gallery_locales_parent_id_idx" ON "events_gallery_locales" USING btree ("_parent_id");
+  CREATE INDEX "events_locales_parent_id_idx" ON "events_locales" USING btree ("_parent_id");
+  CREATE INDEX "faq_locales_parent_id_idx" ON "faq_locales" USING btree ("_parent_id");
+  CREATE INDEX "sponsors_locales_parent_id_idx" ON "sponsors_locales" USING btree ("_parent_id");
+  CREATE INDEX "sponsor_tiers_locales_parent_id_idx" ON "sponsor_tiers_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_checkbox_locales_parent_id_idx" ON "forms_blocks_checkbox_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_email_locales_parent_id_idx" ON "forms_blocks_email_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_message_locales_parent_id_idx" ON "forms_blocks_message_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_number_locales_parent_id_idx" ON "forms_blocks_number_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_select_options_locales_parent_id_idx" ON "forms_blocks_select_options_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_select_locales_parent_id_idx" ON "forms_blocks_select_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_text_locales_parent_id_idx" ON "forms_blocks_text_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_textarea_locales_parent_id_idx" ON "forms_blocks_textarea_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_upload_locales_parent_id_idx" ON "forms_blocks_upload_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_checkbox_group_options_locales_parent_id_idx" ON "forms_blocks_checkbox_group_options_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_checkbox_group_locales_parent_id_idx" ON "forms_blocks_checkbox_group_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_blocks_subform_locales_parent_id_idx" ON "forms_blocks_subform_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_emails_locales_parent_id_idx" ON "forms_emails_locales" USING btree ("_parent_id");
+  CREATE INDEX "forms_locales_parent_id_idx" ON "forms_locales" USING btree ("_parent_id");
+  CREATE INDEX "onboarding_member_todos_locales_parent_id_idx" ON "onboarding_member_todos_locales" USING btree ("_parent_id");
+  CREATE INDEX "onboarding_document_items_locales_parent_id_idx" ON "onboarding_document_items_locales" USING btree ("_parent_id");
+  CREATE INDEX "onboarding_locales_parent_id_idx" ON "onboarding_locales" USING btree ("_parent_id");
+  CREATE INDEX "tech_tour_events_todos_locales_parent_id_idx" ON "tech_tour_events_todos_locales" USING btree ("_parent_id");
+  CREATE INDEX "tech_tour_events_locales_parent_id_idx" ON "tech_tour_events_locales" USING btree ("_parent_id");
+  CREATE INDEX "tech_tour_locales_parent_id_idx" ON "tech_tour_locales" USING btree ("_parent_id");
+  CREATE INDEX "homepage_steps_locales_parent_id_idx" ON "homepage_steps_locales" USING btree ("_parent_id");
+  CREATE INDEX "homepage_testimonials_locales_parent_id_idx" ON "homepage_testimonials_locales" USING btree ("_parent_id");
+  CREATE INDEX "homepage_locales_parent_id_idx" ON "homepage_locales" USING btree ("_parent_id");
+  CREATE INDEX "about_story_locales_parent_id_idx" ON "about_story_locales" USING btree ("_parent_id");
+  CREATE INDEX "about_values_locales_parent_id_idx" ON "about_values_locales" USING btree ("_parent_id");
+  CREATE INDEX "about_locales_parent_id_idx" ON "about_locales" USING btree ("_parent_id");
+  CREATE INDEX "partner_value_props_locales_parent_id_idx" ON "partner_value_props_locales" USING btree ("_parent_id");
+  CREATE INDEX "partner_process_locales_parent_id_idx" ON "partner_process_locales" USING btree ("_parent_id");
+  CREATE INDEX "partner_locales_parent_id_idx" ON "partner_locales" USING btree ("_parent_id");
+  CREATE INDEX "membership_locales_parent_id_idx" ON "membership_locales" USING btree ("_parent_id");
+  CREATE INDEX "legal_locales_parent_id_idx" ON "legal_locales" USING btree ("_parent_id");
+  CREATE INDEX "site_config_stats_locales_parent_id_idx" ON "site_config_stats_locales" USING btree ("_parent_id");
+  CREATE INDEX "site_config_locales_parent_id_idx" ON "site_config_locales" USING btree ("_parent_id");`)
+}
+
+export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  await db.execute(sql`
+   DROP INDEX "projects_technologies_locales_parent_id_idx";
+  DROP INDEX "projects_links_locales_parent_id_idx";
+  DROP INDEX "projects_team_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_text_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_quote_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_gallery_images_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_gallery_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_demo_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_timeline_points_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_timeline_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_team_members_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_team_locales_parent_id_idx";
+  DROP INDEX "projects_blocks_faq_items_locales_parent_id_idx";
+  DROP INDEX "projects_locales_parent_id_idx";
+  DROP INDEX "team_team_memberships_locales_parent_id_idx";
+  DROP INDEX "team_locales_parent_id_idx";
+  DROP INDEX "team_groups_locales_parent_id_idx";
+  DROP INDEX "events_good_fit_locales_parent_id_idx";
+  DROP INDEX "events_program_locales_parent_id_idx";
+  DROP INDEX "events_next_steps_locales_parent_id_idx";
+  DROP INDEX "events_gallery_locales_parent_id_idx";
+  DROP INDEX "events_locales_parent_id_idx";
+  DROP INDEX "faq_locales_parent_id_idx";
+  DROP INDEX "sponsors_locales_parent_id_idx";
+  DROP INDEX "sponsor_tiers_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_checkbox_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_email_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_message_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_number_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_select_options_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_select_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_text_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_textarea_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_upload_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_checkbox_group_options_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_checkbox_group_locales_parent_id_idx";
+  DROP INDEX "forms_blocks_subform_locales_parent_id_idx";
+  DROP INDEX "forms_emails_locales_parent_id_idx";
+  DROP INDEX "forms_locales_parent_id_idx";
+  DROP INDEX "onboarding_member_todos_locales_parent_id_idx";
+  DROP INDEX "onboarding_document_items_locales_parent_id_idx";
+  DROP INDEX "onboarding_locales_parent_id_idx";
+  DROP INDEX "tech_tour_events_todos_locales_parent_id_idx";
+  DROP INDEX "tech_tour_events_locales_parent_id_idx";
+  DROP INDEX "tech_tour_locales_parent_id_idx";
+  DROP INDEX "homepage_steps_locales_parent_id_idx";
+  DROP INDEX "homepage_testimonials_locales_parent_id_idx";
+  DROP INDEX "homepage_locales_parent_id_idx";
+  DROP INDEX "about_story_locales_parent_id_idx";
+  DROP INDEX "about_values_locales_parent_id_idx";
+  DROP INDEX "about_locales_parent_id_idx";
+  DROP INDEX "partner_value_props_locales_parent_id_idx";
+  DROP INDEX "partner_process_locales_parent_id_idx";
+  DROP INDEX "partner_locales_parent_id_idx";
+  DROP INDEX "membership_locales_parent_id_idx";
+  DROP INDEX "legal_locales_parent_id_idx";
+  DROP INDEX "site_config_stats_locales_parent_id_idx";
+  DROP INDEX "site_config_locales_parent_id_idx";`)
+}

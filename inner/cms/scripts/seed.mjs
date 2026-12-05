@@ -5,7 +5,7 @@
  * It talks to the running CMS over its REST API, so it needs the CMS to be
  * up. Run it inside the Docker stack:
  *
- *   docker compose exec cms pnpm seed
+ *   docker compose exec cms node scripts/seed.mjs
  *
  * Plain JavaScript on purpose: it runs with bare `node`, with no TypeScript
  * transpilation or bundler.
