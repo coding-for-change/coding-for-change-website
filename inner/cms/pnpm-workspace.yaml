@@ -1,11 +1,26 @@
 # pnpm 10+ reads overrides from here, not from the package.json `pnpm` field.
 overrides:
-  '@payloadcms/drizzle': 3.90.2
+  '@payloadcms/drizzle': 3.94.2
   # drizzle-kit (pinned by @payloadcms/db-postgres) and its @esbuild-kit loader
   # pin esbuild 0.25 / 0.18, whose binaries are built with Go releases that
-  # have critical stdlib CVEs. Same esbuild line as tsx/vite use.
-  'drizzle-kit>esbuild': ^0.27.7
-  '@esbuild-kit/core-utils>esbuild': ^0.27.7
+  # have critical stdlib CVEs. Same esbuild line as tsx uses.
+  'drizzle-kit>esbuild': ^0.28.1
+  '@esbuild-kit/core-utils>esbuild': ^0.28.1
+  # Parents that pin a version with known vulnerabilities and have no release
+  # with a fixed one yet (Trivy scan of 2026-12-05). Drop each line once the
+  # parent catches up.
+  # monaco-editor (via @payloadcms/ui) pins dompurify 3.2.7; even 0.58 pins 3.4.x.
+  'monaco-editor>dompurify': ^3.5.0
+  # @lexical/headless 0.50 (pinned by @payloadcms/richtext-lexical) wants
+  # happy-dom ^20; lexical 0.54 itself moved to ^21.0.4.
+  '@lexical/headless>happy-dom': ^21.0.4
+  # exceljs 4.4.0 (latest) wants uuid ^8; it only calls require('uuid').v4,
+  # which uuid 11 still exports for CommonJS.
+  'exceljs>uuid': ^11.1.1
+  # drizzle-orm's optional mysql2 peer (unused, we run Postgres) was kept in
+  # the lockfile at 3.20.0 and `pnpm update` would not move it; raising the
+  # range drops it from the install.
+  mysql2: ^3.23.1
 
 # Allowlist for pnpm's opt-in postinstall-script security model.
 onlyBuiltDependencies:
