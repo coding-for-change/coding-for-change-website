@@ -34,6 +34,8 @@ export interface CmsMedia {
 export interface CmsTeamGroup {
     id: number;
     name: string;
+    /** A department (who looks after what) or a project team (who builds what, one per NGO). */
+    kind?: 'department' | 'project' | null;
     logo?: CmsMedia | null;
     order: number;
 }

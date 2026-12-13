@@ -175,7 +175,9 @@ export interface Translations {
         /** Label of the logo strip: where the members have worked or studied. */
         experienceTitle: string;
         joinTileHint: string;
-        /** The last row: everyone in no department. No count: not everyone has a profile in the CMS. */
+        /** Heading and line above the project teams (team-groups of kind "project"), below the departments. */
+        projectTeamsTitle: string; projectTeamsIntro: string;
+        /** The last row: everyone in no department or project team. No count: not everyone has a profile in the CMS. */
         moreTitle: string; moreText: string;
         statMembers: string; statNgos: string; };
     qa: { title: string; subtitle: string; intro: string; };
@@ -765,8 +767,10 @@ const en: Translations = {
         experienceTitle: 'Where our members have been',
         advisersTitle: 'Advisers',
         joinTileHint: 'We are growing – join the club',
-        moreTitle: 'Project teams',
-        moreText: 'Many more members build software for NGOs in our project teams, with stops at:',
+        projectTeamsTitle: 'Project teams',
+        projectTeamsIntro: 'Who builds what: one team per NGO partner.',
+        moreTitle: 'More members',
+        moreText: 'More members build software for NGOs with us, with stops at:',
         statMembers: 'Members',
         statNgos: 'NGO partners',
     },
@@ -1547,8 +1551,10 @@ const de: Translations = {
         experienceTitle: 'Stationen unserer Mitglieder',
         advisersTitle: 'Beirat',
         joinTileHint: 'Wir wachsen – komm dazu',
-        moreTitle: 'Projektteams',
-        moreText: 'Viele weitere Mitglieder entwickeln in unseren Projektteams Software für NGOs, mit Stationen bei:',
+        projectTeamsTitle: 'Projektteams',
+        projectTeamsIntro: 'Wer was baut: ein Team pro NGO-Partner.',
+        moreTitle: 'Weitere Mitglieder',
+        moreText: 'Weitere Mitglieder entwickeln mit uns Software für NGOs, mit Stationen bei:',
         statMembers: 'Mitglieder',
         statNgos: 'NGO-Partner',
     },
