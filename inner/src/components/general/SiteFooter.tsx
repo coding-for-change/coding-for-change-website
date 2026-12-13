@@ -2,7 +2,6 @@
 import React, { useEffect, useState } from 'react';
 import RouterLink from 'next/link';
 import { useSiteConfig, useLanguage } from '../../api';
-import { useSiteFlags } from '@/api/SiteFlagsContext';
 import { useChromeTone } from '../../hooks/useDarkNav';
 import type { PageTone } from '../../hooks/useDarkNav';
 import useIsMobile from '../../hooks/useIsMobile';
@@ -37,7 +36,7 @@ const DARK = {
 /**
  * The footer under the tour page (/techtour), which keeps its own, warmer
  * paper (`--tt-paper` in techtour.css): the footer takes that ground so it
- * does not read as a second strip of paper. Only the ground and the rule
+ * does not read as a second strip of paper. Only the ground and the rules
  * change.
  */
 const PAPER = {
@@ -45,10 +44,46 @@ const PAPER = {
     border: '#e2ded3',
 } as const;
 
+/** Icons for the social buttons. */
+const SOCIAL_ICONS: Record<string, React.ReactNode> = {
+    instagram: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+        </svg>
+    ),
+    linkedin: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M8 10.5V16" />
+            <path d="M8 7.6v.01" />
+            <path d="M12 16v-5.5" />
+            <path d="M12 13a2.5 2.5 0 0 1 5 0v3" />
+        </svg>
+    ),
+};
+
+/** The footer's social buttons, in this order: Instagram, then LinkedIn. */
+const SOCIAL_LINKS = [
+    { platform: 'Instagram', url: 'https://www.instagram.com/coding.for.change/', icon: SOCIAL_ICONS.instagram },
+    { platform: 'LinkedIn', url: 'https://www.linkedin.com/company/coding-for-change-tum', icon: SOCIAL_ICONS.linkedin },
+];
+
 /**
- * Site-wide footer, shared by the desktop site shell and the mobile layout:
- * the canonical way to reach Contact, Q&A, Imprint and Privacy, the cookie
- * settings, and the way into the 3D version. Labels are localized (EN/DE).
+ * "© 2026 Coding for Change e.V." from the CMS copyright text, whatever year
+ * (or none) it was entered with: the footer always shows the current one.
+ */
+const copyrightLine = (text: string): string => {
+    const holder = text.replace(/^\s*(©|\(c\))?\s*(\d{4}(\s*[-–]\s*\d{4})?)?\s*/i, '');
+    return `© ${new Date().getFullYear()} ${holder}`.trim();
+};
+
+/**
+ * Site-wide footer, shared by the desktop site shell and the mobile layout.
+ * Top row: logo, the page links, the social links. Bottom row: copyright and
+ * contact address, then Privacy, Imprint and the cookie settings. Labels are
+ * localized (EN/DE).
  *
  * Styled inline on purpose: the tone overrides below come from
  * `useChromeTone`, and html[data-nav] (which the nav follows) also flips
@@ -57,31 +92,31 @@ const PAPER = {
 const SiteFooter: React.FC = () => {
     const siteConfig = useSiteConfig();
     const { t } = useLanguage();
-    const { techTourListed } = useSiteFlags();
     const eventsListed = Boolean(siteConfig.showEventsInNav);
     const tone = useChromeTone();
     const isMobile = useIsMobile();
-    /** A style from `styles`, with the page tone's override folded in if it has one. */
+    /** A style from `styles`, with the mobile and page-tone overrides folded in. */
     const sx = (key: string): React.CSSProperties => {
+        const mobile = isMobile ? mobileStyles[key] : undefined;
         const override = tone ? toneStyles[tone][key] : undefined;
-        return override ? { ...styles[key], ...override } : styles[key];
+        return { ...styles[key], ...mobile, ...override };
     };
 
     const f = t.footer;
+    // The top nav's links in its order (TopNav.tsx), then what only the
+    // footer carries.
     const PAGE_LINKS = [
-        { to: '/', label: f.home },
         { to: '/projects', label: f.projects },
-        { to: '/team', label: f.team },
-        { to: '/partners', label: f.partners },
         { to: '/ngos', label: f.ngos },
-        { to: '/join', label: f.join },
+        { to: '/partners', label: f.partners },
         ...(eventsListed ? [{ to: '/events', label: f.events }] : []),
-        ...(techTourListed ? [{ to: '/techtour', label: f.techtour }] : []),
+        { to: '/team', label: f.team },
+        { to: '/join', label: f.join },
+        { to: '/qa', label: f.qa },
+        { to: '/contact', label: f.contact },
     ];
 
-    const INFO_LINKS = [
-        { to: '/contact', label: f.contact },
-        { to: '/qa', label: f.qa },
+    const LEGAL_LINKS = [
         { to: '/privacy', label: f.privacy },
         { to: '/imprint', label: f.imprint },
     ];
@@ -98,22 +133,6 @@ const SiteFooter: React.FC = () => {
         []
     );
 
-    /**
-     * The way into the 3D scene. Not on a phone (the scene redirects mobile
-     * visitors back to /) and not inside the scene's monitor, where the nav
-     * carries the way out. Resolved after mount: window.top is unreadable
-     * server-side.
-     */
-    const [embedded, setEmbedded] = useState(true);
-    useEffect(() => {
-        try {
-            setEmbedded(window.self !== window.top);
-        } catch {
-            setEmbedded(true);
-        }
-    }, []);
-    const show3d = !embedded && !isMobile;
-
     return (
         <footer style={sx('footer')}>
             <div style={sx('inner')}>
@@ -121,27 +140,49 @@ const SiteFooter: React.FC = () => {
                     <RouterLink href="/" aria-label="Coding for Change" style={styles.logoLink}>
                         <img src="/images/logo.svg" alt="Coding for Change" style={sx('logo')} />
                     </RouterLink>
-                    {siteConfig.tagline && <p style={sx('tagline')}>{siteConfig.tagline}</p>}
-                    {siteConfig.email && (
-                        <a href={`mailto:${siteConfig.email}`} style={sx('email')}>
-                            {siteConfig.email}
-                        </a>
-                    )}
+
+                    <div style={sx('right')}>
+                        <nav aria-label={f.pages} style={sx('nav')}>
+                            {PAGE_LINKS.map((link) => (
+                                <RouterLink key={link.to} href={link.to} style={sx('navLink')}>
+                                    {link.label}
+                                </RouterLink>
+                            ))}
+                        </nav>
+                        <div style={sx('separator')} aria-hidden="true" />
+                        <div style={sx('socials')}>
+                            {SOCIAL_LINKS.map((s) => (
+                                <a
+                                    key={s.platform}
+                                    href={s.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={s.platform}
+                                    title={s.platform}
+                                    style={sx('socialButton')}
+                                >
+                                    {s.icon}
+                                </a>
+                            ))}
+                        </div>
+                    </div>
                 </div>
 
-                <div style={sx('columns')}>
-                    <div style={sx('column')}>
-                        <p style={sx('columnHeading')}>{f.pages}</p>
-                        {PAGE_LINKS.map((link) => (
-                            <RouterLink key={link.label} href={link.to} style={sx('columnLink')}>
-                                {link.label}
-                            </RouterLink>
-                        ))}
-                    </div>
-                    <div style={sx('column')}>
-                        <p style={sx('columnHeading')}>{f.info}</p>
-                        {INFO_LINKS.map((link) => (
-                            <RouterLink key={link.label} href={link.to} style={sx('columnLink')}>
+                <div style={sx('divider')} />
+
+                <div style={sx('bottom')}>
+                    <p style={sx('copyright')}>
+                        {siteConfig.copyrightText && copyrightLine(siteConfig.copyrightText)}
+                        {siteConfig.copyrightText && siteConfig.email && ' · '}
+                        {siteConfig.email && (
+                            <a href={`mailto:${siteConfig.email}`} style={sx('email')}>
+                                {siteConfig.email}
+                            </a>
+                        )}
+                    </p>
+                    <div style={sx('legal')}>
+                        {LEGAL_LINKS.map((link) => (
+                            <RouterLink key={link.to} href={link.to} style={sx('legalLink')}>
                                 {link.label}
                             </RouterLink>
                         ))}
@@ -157,20 +198,6 @@ const SiteFooter: React.FC = () => {
                     </div>
                 </div>
             </div>
-
-            <div style={sx('bottom')}>
-                <div style={sx('divider')} />
-                <div style={sx('bottomRow')}>
-                    {siteConfig.copyrightText && (
-                        <p style={sx('copyright')}>{siteConfig.copyrightText}</p>
-                    )}
-                    {show3d && (
-                        <a href="/3d" style={sx('threeD')}>
-                            {t.common.enterThreeD} →
-                        </a>
-                    )}
-                </div>
-            </div>
         </footer>
     );
 };
@@ -184,14 +211,14 @@ const darkStyles: StyleSheetCSS = {
         backgroundColor: DARK.background,
         borderTopColor: DARK.border,
     },
-    tagline: { color: DARK.strong },
-    email: { color: DARK.muted },
-    columnHeading: { color: DARK.faint },
-    columnLink: { color: DARK.muted },
-    consentButton: { color: DARK.muted },
+    navLink: { color: DARK.strong },
+    separator: { backgroundColor: DARK.border },
+    socialButton: { color: DARK.strong, borderColor: DARK.border },
     divider: { backgroundColor: DARK.border },
-    copyright: { color: DARK.faint },
-    threeD: { color: DARK.muted },
+    copyright: { color: DARK.muted },
+    email: { color: DARK.muted },
+    legalLink: { color: DARK.muted },
+    consentButton: { color: DARK.muted },
     logo: { filter: 'brightness(0) invert(1)' },
 };
 
@@ -201,10 +228,23 @@ const paperStyles: StyleSheetCSS = {
         backgroundColor: PAPER.background,
         borderTopColor: PAPER.border,
     },
+    separator: { backgroundColor: PAPER.border },
+    socialButton: { borderColor: PAPER.border },
     divider: { backgroundColor: PAPER.border },
 };
 
 const toneStyles: Record<PageTone, StyleSheetCSS> = { dark: darkStyles, paper: paperStyles };
+
+/** Below the mobile breakpoint the top row stacks: logo, links, socials. */
+const mobileStyles: StyleSheetCSS = {
+    footer: { padding: '40px 24px 28px' },
+    top: { flexDirection: 'column', alignItems: 'flex-start', gap: 28 },
+    logo: { height: 28 },
+    right: { flexDirection: 'column', alignItems: 'flex-start', gap: 24 },
+    nav: { gap: '10px 22px' },
+    separator: { display: 'none' },
+    bottom: { flexDirection: 'column', alignItems: 'flex-start', gap: 14 },
+};
 
 const styles: StyleSheetCSS = {
     footer: {
@@ -219,7 +259,7 @@ const styles: StyleSheetCSS = {
         borderTopWidth: 1,
         borderTopStyle: 'solid',
         borderTopColor: LINE,
-        padding: '64px 24px 32px',
+        padding: '48px 24px 30px',
         width: '100%',
         boxSizing: 'border-box',
         // A child of the .site-scroll flex column: never let it be squeezed.
@@ -227,106 +267,86 @@ const styles: StyleSheetCSS = {
     },
     inner: {
         display: 'flex',
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 48,
+        flexDirection: 'column',
         width: '100%',
+        // The page column's width (index.css, landing.css).
         maxWidth: 1060,
         margin: '0 auto',
         boxSizing: 'border-box',
-        justifyContent: 'space-between',
     },
     top: {
         display: 'flex',
-        flexDirection: 'column',
-        gap: 16,
-        flex: '1 1 300px',
-        minWidth: 240,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 32,
     },
     logoLink: {
         display: 'flex',
-        alignSelf: 'flex-start',
-        marginBottom: 6,
+        flexShrink: 0,
     },
     logo: {
         display: 'block',
-        height: 40,
+        height: 30,
         width: 'auto',
     },
-    tagline: {
-        fontFamily: SANS,
-        fontSize: 20,
-        fontWeight: 500,
-        lineHeight: 1.2,
-        letterSpacing: '-0.025em',
-        color: INK,
-        margin: 0,
-        maxWidth: 380,
-    },
-    email: {
-        fontFamily: MONO,
-        fontSize: 13,
-        color: GREY,
-        textDecoration: 'none',
-        alignSelf: 'flex-start',
-    },
-    columns: {
+    right: {
         display: 'flex',
         flexDirection: 'row',
-        gap: 72,
-        alignItems: 'flex-start',
+        alignItems: 'center',
+        gap: 22,
+    },
+    nav: {
+        display: 'flex',
+        flexDirection: 'row',
         flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '8px 26px',
     },
-    column: {
-        display: 'flex',
-        flexDirection: 'column',
-    },
-    columnHeading: {
-        fontFamily: MONO,
-        fontSize: 12,
-        fontWeight: 400,
-        color: GREY,
-        margin: '0 0 14px 0',
-    },
-    columnLink: {
-        display: 'flex',
+    navLink: {
         fontFamily: SANS,
         fontSize: 15,
         color: INK,
         textDecoration: 'none',
-        padding: '5px 0',
+        whiteSpace: 'nowrap',
     },
-    consentButton: {
-        display: 'flex',
-        fontFamily: SANS,
-        fontSize: 15,
-        color: INK,
-        textDecoration: 'none',
-        padding: '5px 0',
-        background: 'none',
-        border: 'none',
-        cursor: 'pointer',
-        textAlign: 'left',
+    separator: {
+        width: 1,
+        height: 42,
+        backgroundColor: LINE,
+        flexShrink: 0,
     },
-    bottom: {
+    socials: {
         display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        maxWidth: 1060,
-        margin: '0 auto',
+        flexDirection: 'row',
+        gap: 8,
+    },
+    socialButton: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 42,
+        height: 42,
         boxSizing: 'border-box',
+        borderWidth: 1,
+        borderStyle: 'solid',
+        borderColor: LINE,
+        borderRadius: 8,
+        color: INK,
+        textDecoration: 'none',
     },
     divider: {
         height: 1,
         backgroundColor: LINE,
-        margin: '48px 0 18px',
+        margin: '32px 0 22px',
         width: '100%',
     },
-    bottomRow: {
+    bottom: {
         display: 'flex',
+        flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
-        alignItems: 'baseline',
+        alignItems: 'center',
         gap: '8px 24px',
     },
     copyright: {
@@ -335,11 +355,33 @@ const styles: StyleSheetCSS = {
         color: GREY,
         margin: 0,
     },
-    threeD: {
+    email: {
         fontFamily: MONO,
-        fontSize: 12,
+        fontSize: 13,
         color: GREY,
         textDecoration: 'none',
+    },
+    legal: {
+        display: 'flex',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '8px 22px',
+    },
+    legalLink: {
+        fontFamily: SANS,
+        fontSize: 13,
+        color: GREY,
+        textDecoration: 'none',
+    },
+    consentButton: {
+        fontFamily: SANS,
+        fontSize: 13,
+        color: GREY,
+        padding: 0,
+        background: 'none',
+        border: 'none',
+        cursor: 'pointer',
     },
 };
 
