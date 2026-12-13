@@ -51,7 +51,7 @@ export const memberCompanies = (members: CmsTeamMember[]): MarqueePartner[] => {
         }));
 };
 
-/** One person and what they look after in one department. */
+/** One person and what they look after (or build) in one team. */
 interface Placed {
     member: CmsTeamMember;
     role: string;
@@ -60,15 +60,27 @@ interface Placed {
 interface Group {
     id: number;
     name: string;
+    kind: 'department' | 'project';
+    logo: string | null;
     order: number;
     people: Placed[];
 }
 
 /**
- * The departments of the CMS ("Teams" collection), each with its people and
- * what they look after, and everyone who is in none of them. Whoever leads a
- * department (a role starting "Leitung", "Lead" or "Head") comes first; the
- * rest keep the page's order.
+ * Who comes first in a row. In a department, whoever leads it ("Leitung",
+ * "Lead", "Head"); in a project team, the project lead. Kept apart so a
+ * department's "Project lead" topics (the Projects department) do not jump
+ * ahead of the rest.
+ */
+const LEAD: Record<Group['kind'], RegExp> = {
+    department: /^(leitung|lead|head)\b/i,
+    project: /^(project lead|project head|projektleitung|leitung|lead|head)\b/i,
+};
+
+/**
+ * The teams of the CMS ("Teams" collection) – departments and project teams –
+ * each with its people and what they do there, and everyone who is in none of
+ * them. The lead comes first; the rest keep the page's order.
  */
 const groupTeam = (members: CmsTeamMember[]) => {
     const groups = new Map<number, Group>();
@@ -81,19 +93,30 @@ const groupTeam = (members: CmsTeamMember[]) => {
             placed = true;
             let group = groups.get(team.id);
             if (!group) {
-                group = { id: team.id, name: team.name, order: team.order ?? 100, people: [] };
+                group = {
+                    id: team.id,
+                    name: team.name,
+                    kind: team.kind === 'project' ? 'project' : 'department',
+                    logo: mediaUrl(team.logo, 'thumbnail'),
+                    order: team.order ?? 100,
+                    people: [],
+                };
                 groups.set(team.id, group);
             }
             group.people.push({ member, role: membership.role?.trim() || member.role });
         }
         if (!placed) rest.push(member);
     }
-    const leads = (person: Placed) => /^(leitung|lead|head)\b/i.test(person.role);
     const sorted = [...groups.values()].sort((a, b) => a.order - b.order || a.id - b.id);
     for (const group of sorted) {
+        const leads = (person: Placed) => LEAD[group.kind].test(person.role);
         group.people.sort((a, b) => Number(leads(b)) - Number(leads(a)));
     }
-    return { groups: sorted, rest };
+    return {
+        departments: sorted.filter((g) => g.kind === 'department'),
+        projects: sorted.filter((g) => g.kind === 'project'),
+        rest,
+    };
 };
 
 /** The portrait, cropped square around the focal point set on the image in the CMS. */
@@ -172,10 +195,16 @@ const RoleCard: React.FC<{ person: Placed; index: number }> = ({ person, index }
     );
 };
 
-/** A department: its name on the left, its responsibilities beside it. */
-const DeptRow: React.FC<{ name: string; people: Placed[] }> = ({ name, people }) => (
+/**
+ * A department or a project team: its name on the left (a project team's NGO
+ * logo above it, when the CMS has one), its people beside it.
+ */
+const DeptRow: React.FC<{ name: string; logo?: string | null; people: Placed[] }> = ({ name, logo, people }) => (
     <div className="lp-dept">
-        <h3 className="lp-dept__name">{name}</h3>
+        <div className="lp-dept__head">
+            {logo && <img className="lp-dept__logo" src={logo} alt="" loading="lazy" />}
+            <h3 className="lp-dept__name">{name}</h3>
+        </div>
         <ul className="lp-roles">
             {people.map((person, i) => (
                 <RoleCard key={person.member.id} person={person} index={i} />
@@ -187,9 +216,9 @@ const DeptRow: React.FC<{ name: string; people: Placed[] }> = ({ name, people })
 const PILE = 10;
 
 /**
- * The last row: everyone who is in no department, as a row of small faces
- * and where they have worked, then the way in. No count: not everyone in
- * the project teams has a profile in the CMS.
+ * The last row: everyone who is in no department and no project team, as a
+ * row of small faces and where they have worked, then the way in. No count:
+ * not everyone has a profile in the CMS. With nobody left, only the way in.
  */
 const MoreRow: React.FC<{ rest: CmsTeamMember[] }> = ({ rest }) => {
     const { t } = useLanguage();
@@ -197,7 +226,7 @@ const MoreRow: React.FC<{ rest: CmsTeamMember[] }> = ({ rest }) => {
     const faces = rest.slice(0, PILE);
     return (
         <div className="lp-dept">
-            <h3 className="lp-dept__name">{t.team.moreTitle}</h3>
+            <h3 className="lp-dept__name">{rest.length > 0 ? t.team.moreTitle : t.nav.join}</h3>
             <motion.div className="lp-more" {...reveal} transition={{ duration: 0.4 }}>
                 {rest.length > 0 && (
                     <>
@@ -225,10 +254,12 @@ export interface TeamGridProps {
 }
 
 /**
- * /team: who looks after what. One row per department of the CMS ("Teams",
- * by order) with a card per responsibility – the topic first, then the
- * person, then where they have worked – and everyone else as a row of faces
- * with a count. Without any departments in the CMS, everyone shows as a card.
+ * /team: who looks after what, then who builds what. One row per department
+ * of the CMS ("Teams" of kind department, by order) with a card per
+ * responsibility – the person, the topic, where they have worked – then, under
+ * "Project teams", one row per project team (kind project, one per NGO
+ * partner) with its lead first, and everyone else as a row of faces. Without
+ * any teams in the CMS, everyone shows as a card.
  */
 const TeamGrid: React.FC<TeamGridProps> = (props) => {
     const { t } = useLanguage();
@@ -240,7 +271,7 @@ const TeamGrid: React.FC<TeamGridProps> = (props) => {
 
     const members = useMemo(() => (team ?? []).filter((m) => m.category !== 'adviser'), [team]);
     const advisers = useMemo(() => (team ?? []).filter((m) => m.category === 'adviser'), [team]);
-    const { groups, rest } = useMemo(() => groupTeam(members), [members]);
+    const { departments, projects, rest } = useMemo(() => groupTeam(members), [members]);
 
     return (
         <div className="lp">
@@ -263,7 +294,7 @@ const TeamGrid: React.FC<TeamGridProps> = (props) => {
                 <div className="lp-inner">
                     {loading && members.length === 0 ? (
                         <p className="lp-loading">Loading…</p>
-                    ) : groups.length === 0 ? (
+                    ) : departments.length === 0 && projects.length === 0 ? (
                         <ul className="lp-roles lp-roles--wide">
                             {rest.map((member, i) => (
                                 <RoleCard key={member.id} person={{ member, role: member.role }} index={i} />
@@ -271,9 +302,25 @@ const TeamGrid: React.FC<TeamGridProps> = (props) => {
                         </ul>
                     ) : (
                         <>
-                            {groups.map((group) => (
+                            {departments.map((group) => (
                                 <DeptRow key={group.id} name={group.name} people={group.people} />
                             ))}
+                            {projects.length > 0 && (
+                                <>
+                                    <div className="lp-team__part">
+                                        <h2 className="lp-team__part-title">{t.team.projectTeamsTitle}</h2>
+                                        <p className="lp-team__part-intro">{t.team.projectTeamsIntro}</p>
+                                    </div>
+                                    {projects.map((group) => (
+                                        <DeptRow
+                                            key={group.id}
+                                            name={group.name}
+                                            logo={group.logo}
+                                            people={group.people}
+                                        />
+                                    ))}
+                                </>
+                            )}
                             <MoreRow rest={rest} />
                         </>
                     )}
