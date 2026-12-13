@@ -14,9 +14,19 @@ import {
 /* Brand tokens (index.css). */
 const INK = 'var(--cfc-ink)';
 const GREY = 'var(--cfc-grey)';
-const LINE = 'var(--cfc-line)';
 const SANS = 'var(--font-sans)';
 const MONO = 'var(--font-mono)';
+
+/**
+ * The footer's tones on an ordinary page: a ground a step below the page's
+ * paper, a darker band for the legal row, and buttons lifted back towards
+ * the paper.
+ */
+const LIGHT = {
+    background: '#e7e6e0',
+    band: '#dddbd3',
+    button: '#f5f4f0',
+} as const;
 
 /**
  * The footer on a page that is dark from top to bottom – /techtour/apply, which
@@ -27,21 +37,21 @@ const MONO = 'var(--font-mono)';
  */
 const DARK = {
     background: '#060d12',
-    border: 'rgba(255, 255, 255, 0.08)',
+    band: '#0c161d',
+    button: 'rgba(255, 255, 255, 0.08)',
     strong: '#ffffff',
     muted: 'rgba(255, 255, 255, 0.62)',
-    faint: 'rgba(255, 255, 255, 0.38)',
 } as const;
 
 /**
  * The footer under the tour page (/techtour), which keeps its own, warmer
  * paper (`--tt-paper` in techtour.css): the footer takes that ground so it
- * does not read as a second strip of paper. Only the ground and the rules
- * change.
+ * does not read as a second strip of paper. Only the tones change.
  */
 const PAPER = {
     background: '#f2efe7',
-    border: '#e2ded3',
+    band: '#e2ded3',
+    button: '#faf8f3',
 } as const;
 
 /** Icons for the social buttons. */
@@ -135,7 +145,7 @@ const SiteFooter: React.FC = () => {
 
     return (
         <footer style={sx('footer')}>
-            <div style={sx('inner')}>
+            <div style={sx('topBand')}>
                 <div style={sx('top')}>
                     <RouterLink href="/" aria-label="Coding for Change" style={styles.logoLink}>
                         <img src="/images/logo.svg" alt="Coding for Change" style={sx('logo')} />
@@ -149,7 +159,6 @@ const SiteFooter: React.FC = () => {
                                 </RouterLink>
                             ))}
                         </nav>
-                        <div style={sx('separator')} aria-hidden="true" />
                         <div style={sx('socials')}>
                             {SOCIAL_LINKS.map((s) => (
                                 <a
@@ -167,9 +176,9 @@ const SiteFooter: React.FC = () => {
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <div style={sx('divider')} />
-
+            <div style={sx('bottomBand')}>
                 <div style={sx('bottom')}>
                     <p style={sx('copyright')}>
                         {siteConfig.copyrightText && copyrightLine(siteConfig.copyrightText)}
@@ -207,14 +216,10 @@ const SiteFooter: React.FC = () => {
  * stays the one description of the layout.
  */
 const darkStyles: StyleSheetCSS = {
-    footer: {
-        backgroundColor: DARK.background,
-        borderTopColor: DARK.border,
-    },
+    topBand: { backgroundColor: DARK.background },
+    bottomBand: { backgroundColor: DARK.band },
     navLink: { color: DARK.strong },
-    separator: { backgroundColor: DARK.border },
-    socialButton: { color: DARK.strong, borderColor: DARK.border },
-    divider: { backgroundColor: DARK.border },
+    socialButton: { color: DARK.strong, backgroundColor: DARK.button },
     copyright: { color: DARK.muted },
     email: { color: DARK.muted },
     legalLink: { color: DARK.muted },
@@ -224,57 +229,55 @@ const darkStyles: StyleSheetCSS = {
 
 /** What changes on the paper page. */
 const paperStyles: StyleSheetCSS = {
-    footer: {
-        backgroundColor: PAPER.background,
-        borderTopColor: PAPER.border,
-    },
-    separator: { backgroundColor: PAPER.border },
-    socialButton: { borderColor: PAPER.border },
-    divider: { backgroundColor: PAPER.border },
+    topBand: { backgroundColor: PAPER.background },
+    bottomBand: { backgroundColor: PAPER.band },
+    socialButton: { backgroundColor: PAPER.button },
 };
 
 const toneStyles: Record<PageTone, StyleSheetCSS> = { dark: darkStyles, paper: paperStyles };
 
 /** Below the mobile breakpoint the top row stacks: logo, links, socials. */
 const mobileStyles: StyleSheetCSS = {
-    footer: { padding: '40px 24px 28px' },
+    topBand: { padding: '40px 24px' },
     top: { flexDirection: 'column', alignItems: 'flex-start', gap: 28 },
     logo: { height: 28 },
     right: { flexDirection: 'column', alignItems: 'flex-start', gap: 24 },
     nav: { gap: '10px 22px' },
-    separator: { display: 'none' },
     bottom: { flexDirection: 'column', alignItems: 'flex-start', gap: 14 },
+};
+
+/**
+ * Two tone bands, no rules: the footer's ground sets it off from the page and
+ * a darker band carries the legal row. Each band spans the window; its row
+ * keeps to the page column (1060, as in index.css and landing.css).
+ */
+const COLUMN: React.CSSProperties = {
+    width: '100%',
+    maxWidth: 1060,
+    margin: '0 auto',
+    boxSizing: 'border-box',
 };
 
 const styles: StyleSheetCSS = {
     footer: {
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: 'var(--cfc-paper)',
-        // Spelled out rather than the `borderTop` shorthand: the dark page
-        // overrides the colour alone, and React warns (rightly) that dropping
-        // a longhand on re-render while a shorthand still sets it can leave
-        // the wrong value behind. Every override in `darkStyles` names the
-        // same property its light counterpart does.
-        borderTopWidth: 1,
-        borderTopStyle: 'solid',
-        borderTopColor: LINE,
-        padding: '48px 24px 30px',
         width: '100%',
-        boxSizing: 'border-box',
         // A child of the .site-scroll flex column: never let it be squeezed.
         flexShrink: 0,
     },
-    inner: {
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        // The page column's width (index.css, landing.css).
-        maxWidth: 1060,
-        margin: '0 auto',
+    topBand: {
+        backgroundColor: LIGHT.background,
+        padding: '44px 24px',
+        boxSizing: 'border-box',
+    },
+    bottomBand: {
+        backgroundColor: LIGHT.band,
+        padding: '28px 24px',
         boxSizing: 'border-box',
     },
     top: {
+        ...COLUMN,
         display: 'flex',
         flexDirection: 'row',
         alignItems: 'center',
@@ -310,12 +313,6 @@ const styles: StyleSheetCSS = {
         textDecoration: 'none',
         whiteSpace: 'nowrap',
     },
-    separator: {
-        width: 1,
-        height: 42,
-        backgroundColor: LINE,
-        flexShrink: 0,
-    },
     socials: {
         display: 'flex',
         flexDirection: 'row',
@@ -328,20 +325,13 @@ const styles: StyleSheetCSS = {
         width: 42,
         height: 42,
         boxSizing: 'border-box',
-        borderWidth: 1,
-        borderStyle: 'solid',
-        borderColor: LINE,
+        backgroundColor: LIGHT.button,
         borderRadius: 8,
         color: INK,
         textDecoration: 'none',
     },
-    divider: {
-        height: 1,
-        backgroundColor: LINE,
-        margin: '32px 0 22px',
-        width: '100%',
-    },
     bottom: {
+        ...COLUMN,
         display: 'flex',
         flexDirection: 'row',
         flexWrap: 'wrap',
