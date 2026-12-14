@@ -34,6 +34,7 @@ import {
 } from '../../lib/mailing/model';
 import { renderMail, type MailSite } from '../../lib/mailing/render';
 import { countsOf, type PreviousMail, type Resolution, type ResolvedPerson } from '../../lib/mailing/resolve';
+import type { EventForm } from '../../lib/mailing/sources';
 import type { MailingRow, RecipientRow, SendRow } from '../../lib/mailing/store';
 import { PageHeader } from '../shared/PageHeader';
 import { when } from './format';
@@ -49,7 +50,8 @@ import './mailing.css';
  * filters pick the many, this catches the few the team already spoke to.
  *
  * Mailing-wide: an optional header image (from Media or any https address),
- * shown under the logo in every group's mail.
+ * shown under the logo in every group's mail – and, for the source "Event
+ * registrations", the event it goes to (fixed once the mailing went out).
  *
  * Edits save as you go. The check runs on the server against the real data
  * whenever the groups change (endpoints/mailing.ts `/resolve`); the send
@@ -108,6 +110,7 @@ export function MailingEditor({ id, apiRoute, adminRoute, site }: Props) {
   const [historyQuery, setHistoryQuery] = useState('');
   const [peopleQuery, setPeopleQuery] = useState('');
   const [liveFilters, setLiveFilters] = useState<Record<string, FilterDef[]> | null>(null);
+  const [eventFormList, setEventFormList] = useState<EventForm[] | null>(null);
   const [media, setMedia] = useState<MediaDoc[] | null>(null);
   const [accent, setAccent] = useState<{ url: string; accent: { hue: number; sat: number } | null } | null>(null);
 
@@ -140,8 +143,13 @@ export function MailingEditor({ id, apiRoute, adminRoute, site }: Props) {
 
   useEffect(() => {
     fetch(`${apiRoute}/mailing/sources`, { credentials: 'include' })
-      .then(async (res) => (res.ok ? setLiveFilters(((await res.json()) as { filters: Record<string, FilterDef[]> }).filters) : undefined))
-      .catch(() => undefined);
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { filters: Record<string, FilterDef[]>; eventForms?: EventForm[] };
+        setLiveFilters(data.filters);
+        setEventFormList(data.eventForms ?? []);
+      })
+      .catch(() => setEventFormList([]));
     // Images from Media for the header-image picker; the card rendition (800px) suits a mail.
     fetch(`${apiRoute}/media?limit=100&sort=-createdAt&depth=0`, { credentials: 'include' })
       .then(async (res) => (res.ok ? ((await res.json()) as { docs?: MediaDoc[] }).docs ?? [] : []))
@@ -344,6 +352,7 @@ export function MailingEditor({ id, apiRoute, adminRoute, site }: Props) {
   if (!loaded || !config) return <p className="ml-empty">Loading…</p>;
 
   const sentBefore = loaded.sends.length > 0;
+  const pickedEvent = eventFormList?.find((f) => f.form === config.form);
   const groupOf = (gid: string | null) => config.groups.find((g) => g.id === gid) ?? config.groups[0];
   const shownGroup = groupOf(previewGroup);
   const resolvedGroup = resolution?.groups.find((g) => g.id === shownGroup?.id);
@@ -399,7 +408,7 @@ export function MailingEditor({ id, apiRoute, adminRoute, site }: Props) {
         ]}
         after={
           <ViewDescription
-            description={`To: ${def.label}${def.perEntry ? ' (one mail per registration)' : ''}. Each person gets the mail of the first group they fit – put the most specific group first.`}
+            description={`To: ${def.label}${pickedEvent ? ` – ${pickedEvent.label}` : ''}${def.perEntry ? ' (one mail per registration)' : ''}. Each person gets the mail of the first group they fit – put the most specific group first.`}
           />
         }
       />
@@ -408,6 +417,23 @@ export function MailingEditor({ id, apiRoute, adminRoute, site }: Props) {
         {/* ---- groups ------------------------------------------------------------ */}
         <div className="ml-groups">
           <TextInput path="title" label="Title (only the team sees it)" value={title} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTitle(e.target.value)} />
+          {source === 'events' && (
+            <SelectInput
+              path="event-form"
+              name="event-form"
+              label="Event"
+              description={sentBefore ? 'This mailing has gone out, so its event stays. Duplicate it for another event.' : 'Its registrations get this mailing; cancelled ones are left out.'}
+              placeholder={eventFormList === null ? 'Loading events…' : eventFormList.length ? 'Pick the event' : 'No event takes registrations on our platform'}
+              options={(eventFormList ?? []).map((f) => ({ label: f.label, value: String(f.form) }))}
+              value={config.form == null ? undefined : String(config.form)}
+              onChange={(o) => {
+                const v = Number((o as { value?: string } | null)?.value);
+                setConfig((c) => (c && Number.isInteger(v) && v > 0 ? { ...c, form: v } : c));
+              }}
+              readOnly={sentBefore}
+              isClearable={false}
+            />
+          )}
           <div className="ml-row">
             <SelectInput
               path="header-media"

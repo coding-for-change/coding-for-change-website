@@ -5,7 +5,7 @@ import { tokensFor } from '../lib/manage/store';
 import { cleanConfig, isSourceKey, SOURCES, type MailingConfig, type MailLang, type SourceKey } from '../lib/mailing/model';
 import { renderMail, type MailLook, type MailSite } from '../lib/mailing/render';
 import { countsOf, resolveMailing } from '../lib/mailing/resolve';
-import { filtersOf, loadSource } from '../lib/mailing/sources';
+import { eventForms, filtersOf, loadSource } from '../lib/mailing/sources';
 import {
   allPersonMails,
   createMailing,
@@ -43,7 +43,7 @@ import { requireAdmin } from './util';
  *   POST   /api/mailing/mailings/:id/send          { expected: { [group id]: count }, config, lastSend }
  *   GET    /api/mailing/recipients/:id             the stored mail as it was sent (text/html)
  *   GET    /api/mailing/people                     every mail sent, per address, for the review workspace
- *   GET    /api/mailing/sources                    each source's filters, with the options from the data
+ *   GET    /api/mailing/sources                    each source's filters, with the options from the data, and the event forms
  *   POST   /api/mailing/accent                     { url } → the band colour for a header image (preview)
  *
  * A send works only from the saved mailing and checks it again on the server:
@@ -61,7 +61,9 @@ import { requireAdmin } from './util';
  * A TechTour mail that uses `{{manageLink}}` gets each registration's own
  * /techtour/manage link (lib/manage/), whose token is made on the first send
  * and kept for every later one; tests and the preview get a sample link that
- * opens nothing. Mails to the waitlist and the TechTour carry a
+ * opens nothing. A mailing to the source `events` goes to the registrations of
+ * one event's form (`config.form`, one of `eventForms`); the form cannot change
+ * once the mailing went out. Mails to the waitlist and the TechTour carry a
  * List-Unsubscribe header, as before; replies to an application do not.
  *
  * Every recipient gets their own mail (no addresses shared). Without
@@ -153,6 +155,13 @@ const usesManageLink = (config: MailingConfig): boolean =>
     [g.ctaUrl, g.mail.en.subject, g.mail.en.message, g.mail.de.subject, g.mail.de.message].some((t) => /\{\{\s*manageLink\s*\}\}/.test(t)),
   );
 
+/** Why a mailing to an event cannot be saved with this form – null when it can (or the source is another). */
+async function wrongEventForm(req: PayloadRequest, source: SourceKey, config: MailingConfig): Promise<string | null> {
+  if (source !== 'events' || config.form == null) return null;
+  const forms = await eventForms(req.payload);
+  return forms.some((f) => f.form === config.form) ? null : `Form ${config.form} is no event's registration form.`;
+}
+
 const noTransport = () =>
   !process.env.RESEND_API_KEY && process.env.NODE_ENV === 'production'
     ? bad('RESEND_API_KEY is not configured on the server.', 503)
@@ -176,12 +185,10 @@ const create: Endpoint = {
     if (!b) return bad('Invalid JSON body.');
     if (!isSourceKey(b.source)) return bad('Unknown source.');
     const title = typeof b.title === 'string' && b.title.trim() ? b.title.trim().slice(0, 200) : 'New mailing';
-    const id = await createMailing(req.payload, {
-      title,
-      source: b.source,
-      config: cleanConfig(b.config, b.source),
-      by: adminEmail(req),
-    });
+    const config = cleanConfig(b.config, b.source);
+    const wrong = await wrongEventForm(req, b.source, config);
+    if (wrong) return bad(wrong);
+    const id = await createMailing(req.payload, { title, source: b.source, config, by: adminEmail(req) });
     return Response.json({ id });
   },
 };
@@ -212,7 +219,14 @@ const update: Endpoint = {
     const b = await body<{ title?: unknown; config?: unknown }>(req);
     if (!b) return bad('Invalid JSON body.');
     const title = typeof b.title === 'string' && b.title.trim() ? b.title.trim().slice(0, 200) : mailing.title;
-    await updateMailing(req.payload, id, { title, config: cleanConfig(b.config, mailing.source), by: adminEmail(req) });
+    const config = cleanConfig(b.config, mailing.source);
+    const wrong = await wrongEventForm(req, mailing.source, config);
+    if (wrong) return bad(wrong);
+    // Who already got it is kept per address: another event's people would count as reached.
+    if (config.form !== mailing.config.form && (await latestSendId(req.payload, id)) > 0) {
+      return bad('This mailing has gone out – its event cannot change. Create a new mailing (or duplicate this one) for another event.', 409);
+    }
+    await updateMailing(req.payload, id, { title, config, by: adminEmail(req) });
     return Response.json({ ok: true });
   },
 };
@@ -246,7 +260,7 @@ const resolve: Endpoint = {
     const config = cleanConfig(b.config, b.source);
     const mailingId = Number(b.mailing);
     const [candidates, previous] = await Promise.all([
-      loadSource(req.payload, b.source),
+      loadSource(req.payload, b.source, config),
       Number.isInteger(mailingId) && mailingId > 0 ? previousMails(req.payload, mailingId, SOURCES[b.source].perEntry) : new Map(),
     ]);
     return Response.json(resolveMailing(b.source, config, candidates, previous));
@@ -334,7 +348,7 @@ const send: Endpoint = {
         return bad('The saved mailing is not the one on your screen (edited in another tab, or not saved yet). Reload it, check, then send.', 409);
       }
       const [candidates, previous] = await Promise.all([
-        loadSource(req.payload, source),
+        loadSource(req.payload, source, config),
         previousMails(req.payload, id, SOURCES[source].perEntry),
       ]);
       const resolution = resolveMailing(source, config, candidates, previous);
@@ -467,8 +481,11 @@ const sources: Endpoint = {
     const denied = requireAdmin(req);
     if (denied) return denied;
     const keys = Object.keys(SOURCES) as SourceKey[];
-    const filters = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await filtersOf(req.payload, k)] as const)));
-    return Response.json({ filters });
+    const [filters, forms] = await Promise.all([
+      Promise.all(keys.map(async (k) => [k, await filtersOf(req.payload, k)] as const)).then(Object.fromEntries),
+      eventForms(req.payload),
+    ]);
+    return Response.json({ filters, eventForms: forms });
   },
 };
 

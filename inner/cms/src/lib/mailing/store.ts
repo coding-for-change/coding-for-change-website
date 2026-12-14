@@ -259,7 +259,8 @@ export async function latestSendId(payload: Payload, mailingId: number): Promise
  * twice, a double signup) moves to that other entry. Otherwise deleting the
  * duplicate would delete the record that the person was reached, and sending
  * the mailing again would mail them a second time. Only per-address sources
- * (the TechTour mails one registration each). A mail of a person with no other
+ * (applications, events, the waitlist – the TechTour mails one registration
+ * each). Another entry is looked for in the same form. A mail of a person with no other
  * entry stays where it is and goes with the delete (ON DELETE CASCADE), as the
  * Datenschutz promises. Writes only to the mailing table.
  */
@@ -284,7 +285,7 @@ export const keepMailsOfDuplicates =
        FROM (
          SELECT r2.id AS rid, (${other}) AS other
          FROM ${RECIPIENTS_TABLE} r2 JOIN ${MAILINGS_TABLE} m ON m.id = r2.mailing_id
-         WHERE r2.${column} = $1 AND m.source IN (${kind === 'submission' ? `'applications'` : `'waitlist'`})
+         WHERE r2.${column} = $1 AND m.source IN (${kind === 'submission' ? `'applications', 'events'` : `'waitlist'`})
        ) x
        WHERE r.id = x.rid AND x.other IS NOT NULL`,
       [entry],

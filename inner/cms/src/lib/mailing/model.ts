@@ -1,7 +1,8 @@
 /**
  * The mailing tool (/admin/mailing): one place to write to the people in the
- * CMS – the membership applications, the waitlist and the TechTour
- * registrations – instead of a mail button per collection.
+ * CMS – the membership applications, the waitlist, the TechTour registrations
+ * and the registrations of an event (its registration form, picked per
+ * mailing) – instead of a mail button per collection.
  *
  * A mailing goes to one source and splits it into groups. Each group says who
  * is in it (filters on what the source knows about a person: decision, track,
@@ -20,7 +21,7 @@ export type MailLang = 'de' | 'en';
 export const MAIL_LANGS: MailLang[] = ['en', 'de'];
 
 /** The sources a mailing can go to. One per kind of person the CMS keeps. */
-export type SourceKey = 'applications' | 'waitlist' | 'techtour';
+export type SourceKey = 'applications' | 'waitlist' | 'techtour' | 'events';
 
 export type ChoiceFilterDef = {
   key: string;
@@ -49,7 +50,7 @@ export type SourceDef = {
   noun: { one: string; many: string };
   filters: FilterDef[];
   /** Why the recipient gets the mail – the footer line of lib/waitlistEmailTemplate.ts. */
-  audience: 'applications' | 'waitlist' | 'techtour';
+  audience: 'applications' | 'waitlist' | 'techtour' | 'events';
   /** What the source knows about a person, in short, for the lists. */
   describe: (props: PersonProps) => string;
   /** The `{{…}}` fields this source fills in per person. */
@@ -89,6 +90,21 @@ const STATUS_LABELS: Record<string, string> = {
   unreviewed: 'Unreviewed',
 };
 
+/** The review decision of /admin/review and /admin/event-applications. */
+const STATUS_FILTER: ChoiceFilterDef = {
+  key: 'status',
+  label: 'Decision',
+  kind: 'choice',
+  options: [
+    { value: 'accepted', label: 'Accepted' },
+    { value: 'rejected', label: 'Rejected' },
+    { value: 'unsure', label: 'Unsure' },
+    { value: 'unreviewed', label: 'Unreviewed' },
+  ],
+};
+
+const SCORE_FILTER: RangeFilterDef = { key: 'score', label: 'Score', kind: 'range', min: 1, max: 10 };
+
 /**
  * Where an applicant wants to work – the values of the application form's
  * `track` select (also asked on /join/speedrun). The form is edited in the
@@ -120,19 +136,9 @@ export const SOURCES: Record<SourceKey, SourceDef> = {
         .filter(Boolean)
         .join(' · '),
     filters: [
-      {
-        key: 'status',
-        label: 'Decision',
-        kind: 'choice',
-        options: [
-          { value: 'accepted', label: 'Accepted' },
-          { value: 'rejected', label: 'Rejected' },
-          { value: 'unsure', label: 'Unsure' },
-          { value: 'unreviewed', label: 'Unreviewed' },
-        ],
-      },
+      STATUS_FILTER,
       { key: 'track', label: 'Track', kind: 'choice', options: TRACK_OPTIONS },
-      { key: 'score', label: 'Score', kind: 'range', min: 1, max: 10 },
+      SCORE_FILTER,
       { key: 'speedrun', label: 'Speedrun', kind: 'flag' },
       LANGUAGE_FILTER,
     ],
@@ -185,6 +191,18 @@ export const SOURCES: Record<SourceKey, SourceDef> = {
       LANGUAGE_FILTER,
     ],
   },
+  events: {
+    key: 'events',
+    label: 'Event registrations',
+    noun: { one: 'person', many: 'people' },
+    audience: 'events',
+    placeholders: ['firstName', 'link'],
+    perEntry: false,
+    unsubscribe: false,
+    describe: (p) =>
+      [STATUS_LABELS[String(p.status)] ?? 'Unreviewed', typeof p.score === 'number' ? `score ${p.score}` : 'no score'].join(' · '),
+    filters: [STATUS_FILTER, SCORE_FILTER, LANGUAGE_FILTER],
+  },
 };
 
 export const isSourceKey = (v: unknown): v is SourceKey => typeof v === 'string' && v in SOURCES;
@@ -215,6 +233,12 @@ export type MailingConfig = {
    * Entries, not addresses, so the mailing keeps no address of its own.
    */
   excluded: string[];
+  /**
+   * The source `events` only: the event's registration form (Events →
+   * Registration → Registration form) whose registrations the mailing goes
+   * to. Null for every other source, and until it is picked.
+   */
+  form: number | null;
 };
 
 /** An entry of a source as `excluded` names it: "s:12" (a form submission) or "w:3" (a waitlist signup). */
@@ -288,6 +312,7 @@ export const emptyConfig = (): MailingConfig => ({
   requireAll: false,
   headerImageUrl: '',
   excluded: [],
+  form: null,
 });
 
 /**
@@ -310,6 +335,7 @@ export function mailFor(group: MailingGroup, lang: MailLang): { lang: MailLang; 
 export function problemsOf(source: SourceKey, config: MailingConfig, langsInUse: Record<string, MailLang[]>): string[] {
   const out: string[] = [];
   const known = new Set<string>(SOURCES[source].placeholders);
+  if (source === 'events' && config.form == null) out.push('Pick the event this mailing goes to.');
   if (!config.groups.length) out.push('Add at least one group.');
   if (config.headerImageUrl && !/^https?:\/\/\S+$/i.test(config.headerImageUrl)) {
     out.push('The header image must be an absolute https:// address.');
@@ -375,6 +401,7 @@ export const PRESETS: Preset[] = [
       requireAll: true,
       headerImageUrl: '',
       excluded: [],
+      form: null,
       groups: [
         {
           ...emptyGroup('Speedrun'),
@@ -446,6 +473,14 @@ export const PRESETS: Preset[] = [
       return c;
     },
   },
+  {
+    key: 'blank-events',
+    label: 'Event – blank',
+    description: 'To the people who registered for an event – pick the event in the mailing. Filter by the decision from Event applications; one mail per address.',
+    source: 'events',
+    title: 'Event mailing',
+    config: emptyConfig,
+  },
 ];
 
 /** Normalise a config read from the database or a request: drop what does not belong. */
@@ -488,5 +523,6 @@ export function cleanConfig(raw: unknown, source: SourceKey): MailingConfig {
     requireAll: r.requireAll === true,
     headerImageUrl: str(r.headerImageUrl, 1000).trim(),
     excluded: [...new Set((Array.isArray(r.excluded) ? r.excluded : []).map(String).filter((k) => /^[sw]:\d{1,12}$/.test(k)))].slice(0, 5000),
+    form: source === 'events' && Number.isInteger(r.form) && Number(r.form) > 0 ? Number(r.form) : null,
   };
 }

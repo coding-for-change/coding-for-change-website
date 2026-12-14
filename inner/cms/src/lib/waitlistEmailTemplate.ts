@@ -35,8 +35,8 @@ export type WaitlistEmailContent = {
   contactEmail: string;
   /**
    * Who the mail goes to, for the footer's "why you get this": the waitlist
-   * (default), the TechTour registrations or the membership applicants (the
-   * mailing tool, lib/mailing/).
+   * (default), the TechTour registrations, the membership applicants or an
+   * event's registrations (the mailing tool, lib/mailing/).
    */
   audience?: EmailAudience;
   /** Absolute https origin serving the logo + site link (no trailing slash). */
@@ -56,7 +56,7 @@ export type WaitlistEmailContent = {
   ctaUrl?: string;
 };
 
-export type EmailAudience = 'waitlist' | 'techtour' | 'applications' | 'board' | 'member';
+export type EmailAudience = 'waitlist' | 'techtour' | 'applications' | 'events' | 'board' | 'member';
 
 export type BuiltWaitlistEmail = {
   html: string;
@@ -148,6 +148,11 @@ const REASONS: Record<EmailAudience, { de: string; en: string }> = {
   applications: {
     de: 'Du erhältst diese E-Mail, weil du dich auf codingforchange.com bei Coding for Change beworben hast. Bei Fragen genügt eine kurze Antwort auf diese Mail oder eine Nachricht an {contact}.',
     en: 'You are receiving this email because you applied to Coding for Change on codingforchange.com. Questions? Just reply to this email or write to {contact}.',
+  },
+  // The registrations of an event (the mailing tool's source "events").
+  events: {
+    de: 'Du erhältst diese E-Mail, weil du dich auf codingforchange.com für eine Veranstaltung von Coding for Change angemeldet hast. Bei Fragen genügt eine kurze Antwort auf diese Mail oder eine Nachricht an {contact}.',
+    en: 'You are receiving this email because you registered for a Coding for Change event on codingforchange.com. Questions? Just reply to this email or write to {contact}.',
   },
   // The onboarding's notices to the board (lib/onboarding/notify.ts).
   board: {
