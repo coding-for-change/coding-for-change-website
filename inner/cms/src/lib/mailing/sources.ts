@@ -4,8 +4,8 @@ import type { OptionRow } from '../choiceKeys';
 import { eveningsOf, withdrawalsOf } from '../manage/store';
 import { membersAmong } from '../members';
 import { techTourFormId } from '../retention';
-import { eveningsFieldOf } from '../share/evening';
-import { SOURCES, type FilterDef, type SourceKey } from './model';
+import { eventOption, eveningsFieldOf, type EventDoc } from '../share/evening';
+import { SOURCES, type FilterDef, type MailingConfig, type SourceKey } from './model';
 import type { Candidate } from './resolve';
 
 /**
@@ -165,9 +165,93 @@ async function techtour(payload: Payload): Promise<Candidate[]> {
   });
 }
 
-const LOADERS: Record<SourceKey, (payload: Payload) => Promise<Candidate[]>> = { applications, waitlist, techtour };
+/** An event's registration form as the mailing tool offers it: the form, its event and a name for the picker. */
+export type EventForm = { form: number; event: number; label: string };
 
-export const loadSource = (payload: Payload, source: SourceKey): Promise<Candidate[]> => LOADERS[source](payload);
+/**
+ * Every form an event registers through (Events → Registration →
+ * Registration form), newest event first. A form several events use counts
+ * once, for the one starting last – as lib/share/evening.ts `eventOfForm`
+ * picks it.
+ */
+export async function eventForms(payload: Payload): Promise<EventForm[]> {
+  const { docs } = (await payload.find({
+    collection: 'events',
+    where: { form: { exists: true } },
+    sort: '-startsAt',
+    depth: 0,
+    pagination: false,
+    locale: 'en',
+    overrideAccess: true,
+  })) as unknown as { docs: EventDoc[] };
+  const out = new Map<number, EventForm>();
+  for (const e of docs) {
+    const form = e.form == null ? null : typeof e.form === 'object' ? e.form.id : e.form;
+    if (form == null || out.has(form)) continue;
+    const name = e.shortTitle?.trim() || e.title?.trim() || `Event ${e.id}`;
+    const day = e.startsAt
+      ? new Date(e.startsAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Berlin' })
+      : '';
+    out.set(form, { form, event: e.id, label: day ? `${name} (${day})` : name });
+  }
+  return [...out.values()];
+}
+
+/**
+ * Every registration for the event whose form the mailing picked: name and
+ * address from the answers, the decision and score from Event applications
+ * and the language it was sent in. A registration cancelled through the
+ * personal link (a withdrawal under `event:<id>`, lib/manage/eventCancel.ts)
+ * is left out – as on the host's page. Nothing for a form no event uses.
+ */
+async function events(payload: Payload, config: MailingConfig): Promise<Candidate[]> {
+  const picked = config.form == null ? undefined : (await eventForms(payload)).find((f) => f.form === config.form);
+  if (!picked) return [];
+  const { rows } = await poolOf(payload).query(
+    `SELECT s.id, s.review_status, s.review_score, s.language,
+            max(CASE WHEN lower(d.field) = 'email' THEN d.value END) AS email,
+            max(CASE WHEN lower(d.field) = 'firstname' THEN d.value END) AS first_name,
+            max(CASE WHEN lower(d.field) = 'lastname' THEN d.value END) AS last_name
+     FROM form_submissions s
+     LEFT JOIN form_submissions_submission_data d
+       ON d._parent_id = s.id AND lower(d.field) IN ('email', 'firstname', 'lastname')
+     WHERE s.form_id = $1
+     GROUP BY s.id
+     ORDER BY s.id`,
+    [picked.form],
+  );
+  const key = eventOption(picked.event);
+  const withdrawn = await withdrawalsOf(payload, rows.map((r) => Number(r.id)));
+  return rows
+    .filter((r) => !withdrawn.get(Number(r.id))?.has(key))
+    .map((r) => {
+      const firstName = String(r.first_name ?? '').trim();
+      const score = r.review_score == null ? null : Number(r.review_score);
+      return {
+        submission: Number(r.id),
+        email: String(r.email ?? ''),
+        name: [firstName, String(r.last_name ?? '').trim()].filter(Boolean).join(' '),
+        firstName,
+        lang: r.language === 'de' ? 'de' : 'en',
+        props: {
+          status: String(r.review_status ?? 'unreviewed'),
+          score: Number.isFinite(score) ? score : null,
+          language: r.language === 'de' ? 'de' : 'en',
+        },
+      } satisfies Candidate;
+    });
+}
+
+const LOADERS: Record<SourceKey, (payload: Payload, config: MailingConfig) => Promise<Candidate[]>> = {
+  applications,
+  waitlist,
+  techtour,
+  events,
+};
+
+/** The people of a source; the config says which event for `events` and is ignored by the others. */
+export const loadSource = (payload: Payload, source: SourceKey, config: MailingConfig): Promise<Candidate[]> =>
+  LOADERS[source](payload, config);
 
 /** A source's filters with the options that come from the data: the TechTour evenings, under their labels. */
 export async function filtersOf(payload: Payload, source: SourceKey): Promise<FilterDef[]> {

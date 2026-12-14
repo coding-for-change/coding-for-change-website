@@ -65,12 +65,13 @@ const id = (what: string) => z.number().int().positive().describe(what);
 // ---- mailing ----------------------------------------------------------------
 
 const M = (method: Endpoint['method'], path: string) => pick(mailingEndpoints, method, path);
-const SOURCE_KEYS = ['applications', 'waitlist', 'techtour'] as const satisfies readonly SourceKey[];
+const SOURCE_KEYS = ['applications', 'waitlist', 'techtour', 'events'] as const satisfies readonly SourceKey[];
 
 const CONFIG_HELP = [
   'config = { groups: [{ id, label, filter, mail: { en: { subject, message, ctaLabel }, de: { … } }, ctaUrl }],',
   'onlyOnce (default true: skip people this mailing already reached), requireAll (refuse to send while someone fits no group),',
-  'headerImageUrl (absolute image URL or ""), excluded (entries left out by hand, "s:<submission id>" or "w:<waitlist signup id>") }.',
+  'headerImageUrl (absolute image URL or ""), excluded (entries left out by hand, "s:<submission id>" or "w:<waitlist signup id>"),',
+  'form (source events only: the event\'s registration form id from getMailingSources\' eventForms; fixed once the mailing went out) }.',
   'A person gets the first group whose filter they match. filter keys and their options per source come from getMailingSources',
   '(choice = array of option values, range = { min, max }, flag = "yes" | "no" | "any"); {} matches everyone.',
   'Placeholders in subject/message/ctaUrl: {{firstName}}, {{link}} (the button link), {{manageLink}} (TechTour only: the person\'s own manage link).',
@@ -100,19 +101,26 @@ const mailingTools: CustomTool[] = [
   {
     name: 'getMailingSources',
     description:
-      'The filters each mailing source offers (applications, waitlist, techtour) with their options from the current data – the keys to use in a group\'s filter.',
+      'The filters each mailing source offers (applications, waitlist, techtour, events) with their options from the current data – the keys to use in a group\'s filter – and eventForms: every event that takes registrations on our platform ({ form, event, label }); a mailing to the source events goes to one of these forms (config.form).',
     parameters: {},
     handler: run(M('get', '/mailing/sources')),
   },
   {
     name: 'createMailing',
-    description: `Create a mailing (a draft – nothing is sent). source: applications (membership applicants), waitlist, techtour (TechTour registrations). ${CONFIG_HELP} Without config it starts with one group "Everyone". Returns { id }.`,
+    description: `Create a mailing (a draft – nothing is sent). source: applications (membership applicants), waitlist, techtour (TechTour registrations), events (the registrations of one event – pass its form id from getMailingSources' eventForms as \`form\`; the decision filter is the one from Event applications, cancelled registrations are left out). ${CONFIG_HELP} Without config it starts with one group "Everyone". Returns { id }.`,
     parameters: {
       title: z.string().max(200).describe('Title shown in the mailing list'),
       source: z.enum(SOURCE_KEYS),
+      form: z.number().int().positive().optional().describe('Source events: the event\'s registration form id (getMailingSources → eventForms)'),
       config: z.record(z.string(), z.unknown()).optional().describe('Mailing config, see the description'),
     },
-    handler: run(M('post', '/mailing/mailings'), (a) => ({ body: { title: a.title, source: a.source, config: a.config ?? emptyConfig() } })),
+    handler: run(M('post', '/mailing/mailings'), (a) => ({
+      body: {
+        title: a.title,
+        source: a.source,
+        config: { ...((a.config as Record<string, unknown> | undefined) ?? emptyConfig()), ...(a.form != null ? { form: a.form } : {}) },
+      },
+    })),
   },
   {
     name: 'updateMailing',
