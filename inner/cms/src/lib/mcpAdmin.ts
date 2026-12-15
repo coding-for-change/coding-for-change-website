@@ -74,7 +74,7 @@ const CONFIG_HELP = [
   'form (source events only: the event\'s registration form id from getMailingSources\' eventForms; fixed once the mailing went out) }.',
   'A person gets the first group whose filter they match. filter keys and their options per source come from getMailingSources',
   '(choice = array of option values, range = { min, max }, flag = "yes" | "no" | "any"); {} matches everyone.',
-  'Placeholders in subject/message/ctaUrl: {{firstName}}, {{link}} (the button link), {{manageLink}} (TechTour only: the person\'s own manage link).',
+  'Placeholders in subject/message/ctaUrl: {{firstName}}, {{link}} (the button link), {{manageLink}} (TechTour and events: the person\'s own link – /techtour/manage, or for an event /events/manage where they cancel; also works as ctaUrl).',
   'message is plain text with blank lines between paragraphs. A language left empty falls back to the other one.',
 ].join(' ');
 

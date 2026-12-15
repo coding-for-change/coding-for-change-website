@@ -1,9 +1,9 @@
 import type { Endpoint, PayloadRequest } from 'payload';
 import { extractHeroAccent } from '../lib/heroAccent';
-import { manageUrl, SAMPLE_TOKEN } from '../lib/manage/link';
+import { SAMPLE_TOKEN } from '../lib/manage/link';
 import { tokensFor } from '../lib/manage/store';
 import { cleanConfig, isSourceKey, SOURCES, type MailingConfig, type MailLang, type SourceKey } from '../lib/mailing/model';
-import { renderMail, type MailLook, type MailSite } from '../lib/mailing/render';
+import { manageLinkOf, renderMail, type MailLook, type MailSite } from '../lib/mailing/render';
 import { countsOf, resolveMailing } from '../lib/mailing/resolve';
 import { eventForms, filtersOf, loadSource } from '../lib/mailing/sources';
 import {
@@ -58,10 +58,11 @@ import { requireAdmin } from './util';
  * failed after, so a mailing set to reach everyone once never mails anyone
  * twice, even after a crash halfway.
  *
- * A TechTour mail that uses `{{manageLink}}` gets each registration's own
- * /techtour/manage link (lib/manage/), whose token is made on the first send
- * and kept for every later one; tests and the preview get a sample link that
- * opens nothing. A mailing to the source `events` goes to the registrations of
+ * A TechTour or event mail that uses `{{manageLink}}` gets each registration's
+ * own link (lib/manage/) – /techtour/manage, or /events/manage to cancel an
+ * event registration – whose token is made on the first send (or with the
+ * event's confirmation mail) and kept for every later one; tests and the
+ * preview get a sample link that opens nothing. A mailing to the source `events` goes to the registrations of
  * one event's form (`config.form`, one of `eventForms`); the form cannot change
  * once the mailing went out. Mails to the waitlist and the TechTour carry a
  * List-Unsubscribe header, as before; replies to an application do not.
@@ -149,7 +150,7 @@ const lookOf = async (config: MailingConfig): Promise<MailLook> =>
     ? { headerImageUrl: config.headerImageUrl, heroAccent: await extractHeroAccent(config.headerImageUrl).catch(() => null) }
     : {};
 
-/** Whether any group's text, subject or button asks for the personal TechTour link. */
+/** Whether any group's text, subject or button asks for the personal link (TechTour, events). */
 const usesManageLink = (config: MailingConfig): boolean =>
   config.groups.some((g) =>
     [g.ctaUrl, g.mail.en.subject, g.mail.en.message, g.mail.de.subject, g.mail.de.message].some((t) => /\{\{\s*manageLink\s*\}\}/.test(t)),
@@ -307,7 +308,7 @@ const test: Endpoint = {
     // As the preview shows it: the sample person's first name, which may be empty.
     const firstName = typeof b.sampleName === 'string' ? b.sampleName.trim().slice(0, 100) : 'Alex';
     const site = mailSite();
-    const mail = renderMail(b.source, group, { firstName, lang, manageLink: manageUrl(site.siteOrigin, SAMPLE_TOKEN) }, site, await lookOf(config));
+    const mail = renderMail(b.source, group, { firstName, lang, manageLink: manageLinkOf(b.source, site.siteOrigin, SAMPLE_TOKEN) }, site, await lookOf(config));
     if (!mail) return bad('This group has no subject and text yet.');
     const results = await deliver(
       req,
@@ -383,7 +384,7 @@ const send: Endpoint = {
         const group = config.groups.find((x) => x.id === g.id)!;
         for (const p of g.people) {
           const token = p.submission != null ? tokens.get(p.submission) : undefined;
-          const manageLink = token ? manageUrl(site.siteOrigin, token) : undefined;
+          const manageLink = token ? manageLinkOf(source, site.siteOrigin, token) : undefined;
           const mail = renderMail(source, group, { firstName: p.firstName, lang: p.lang, manageLink }, site, look);
           if (!mail) continue; // ruled out by problemsOf; never send an empty mail
           pending.push({

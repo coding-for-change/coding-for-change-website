@@ -21,7 +21,10 @@ import type { HostDecisions } from '../lib/share/registrations';
  * anything; any other token answers 404. Where it stands is the host's
  * decision on the share page (`hostDecisions` under `event:<id>`): admitted,
  * on the waitlist, or nothing yet – a declined one reads as nothing yet, that
- * news comes from us by mail. Cancelling is a withdrawal under `event:<id>`
+ * news comes from us by mail. Without a host decision, "Accepted" in Event
+ * applications counts as admitted: an event we decide on ourselves (the
+ * Manex AI evening) mails "you're in" with this link, and the page must not
+ * say "still deciding" then. Unsure and rejected read as nothing yet. Cancelling is a withdrawal under `event:<id>`
  * (lib/manage/store.ts), possible until the event starts and never undone
  * here; the registration itself is only read. Nobody moves up from the
  * waitlist by themselves – that is the TechTour's (lib/share/moveUp.ts).
@@ -74,6 +77,7 @@ type SubmissionDoc = {
   createdAt?: string | null;
   submissionData?: { field: string; value: unknown }[] | null;
   hostDecisions?: HostDecisions | null;
+  reviewStatus?: string | null;
 };
 
 type Found = { doc: SubmissionDoc; formId: number; event: EventDoc; option: string };
@@ -103,7 +107,7 @@ async function viewOf(payload: Payload, found: Found, locale: 'en' | 'de'): Prom
     withdrawalsOf(payload, [doc.id]),
   ]);
   const start = evening?.date ?? startOf(event);
-  const decided = doc.hostDecisions?.[option]?.decision;
+  const decided = doc.hostDecisions?.[option]?.decision ?? (doc.reviewStatus === 'accepted' ? 'admitted' : undefined);
   return {
     firstName: answers.get('firstName') ?? '',
     registeredAt: doc.createdAt ?? null,
