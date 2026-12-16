@@ -227,6 +227,16 @@ export async function previousMails(
   );
 }
 
+/** Whether an event registration has had a mail from an event mailing – from then on they may know our decision. */
+export async function hadEventMail(payload: Payload, submission: number): Promise<boolean> {
+  const { rows } = await poolOf(payload).query(
+    `SELECT 1 FROM ${RECIPIENTS_TABLE} r JOIN ${MAILINGS_TABLE} m ON m.id = r.mailing_id
+     WHERE r.submission_id = $1 AND m.source = 'events' AND r.status IN ('sent', 'pending') LIMIT 1`,
+    [submission],
+  );
+  return rows.length > 0;
+}
+
 /** Every mail of every mailing, newest first, for the people in the review workspace. */
 export async function allPersonMails(payload: Payload): Promise<PersonMail[]> {
   const { rows } = await poolOf(payload).query(

@@ -25,7 +25,8 @@ import { adminOnlyAccess } from '../access/roles';
  * page the hosts know: "Waitlist" (a third choice, and the waitlist in order)
  * and "1–10 rating". With the waitlist on, "Move up from the waitlist until"
  * lets the first on it move up on their own, with a mail, when an admitted
- * person gives the evening up (lib/share/moveUp.ts). They count for the
+ * person gives the evening up (lib/share/moveUp.ts) – for an event also from
+ * our own waitlist, the Unsure in Event applications. They count for the
  * evening, whichever of its links says so.
  */
 
@@ -212,11 +213,10 @@ export const ShareLinks: CollectionConfig = {
       label: 'Move up from the waitlist until',
       admin: {
         position: 'sidebar',
-        // Moving up needs the personal TechTour link (lib/share/moveUp.ts) – not for an event's link.
-        condition: (data) => data?.waitlist === true && eventIdOf(data?.option) == null,
+        condition: (data) => data?.waitlist === true,
         date: { pickerAppearance: 'dayAndTime' },
         description:
-          'Set it only once the first acceptance mails for this evening have gone out. Until then, whenever an admitted person gives the evening up through their own link, the first person on the waitlist is admitted at once and gets a mail with their own link. Empty or past: a freed spot stays open for the host.',
+          'Set it only once the first acceptance mails for this evening have gone out. Until then, whenever an admitted person gives the evening up through their own link, the first person on the waitlist is admitted at once and gets a mail with their own link. Empty or past: a freed spot stays open for the host. For an event, the decisions from Event applications count too where the host made none: Accepted is in, Unsure is the waitlist (by score, then first registered).',
       },
     },
     {
