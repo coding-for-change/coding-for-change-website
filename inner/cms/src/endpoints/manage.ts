@@ -286,7 +286,7 @@ const update: Endpoint = {
     if (gaveUp.length) {
       req.payload.logger.info(`[manage] registration ${found.doc.id} withdrew from ${gaveUp.join(', ')}`);
       // As decided before the withdrawal: an admitted person's spot is free now.
-      await afterWithdrawal(req.payload, found.doc.id, gaveUp, found.doc.hostDecisions);
+      await afterWithdrawal(req.payload, found.doc, gaveUp);
     }
     return json(await viewOf(req.payload, found, locale));
   },

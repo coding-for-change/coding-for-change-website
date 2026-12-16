@@ -3,7 +3,8 @@ import { pickedKeys } from '../choiceKeys';
 import { withdrawalsOf, withdrawnFrom } from '../manage/store';
 import { membersAmong } from '../members';
 import { consentedToSharing } from '../sharingConsent';
-import { eveningOf, eveningsFieldOf, type Evening } from './evening';
+import { eveningOf, eveningsFieldOf, eventIdOf, type Evening } from './evening';
+import { ourWaitlist } from './standing';
 import { positionsOf, scoresOf, setPositions } from './store';
 
 /**
@@ -100,6 +101,9 @@ export type SubmissionDoc = {
   agreedTo?: { field: string }[] | null;
   hostDecisions?: HostDecisions | null;
   language?: 'en' | 'de' | null;
+  /** Our own decision and score – never shown to a host; see standing.ts. */
+  reviewStatus?: string | null;
+  reviewScore?: number | null;
 };
 
 /** Questions whose answers a host may see: the person's own words, not their contact data. */
@@ -358,11 +362,18 @@ export async function moveOnWaitlist(
   return 'ok';
 }
 
-/** The next to move up from the link's evening's waitlist, or null when it is empty. */
+/**
+ * The next to move up from the link's evening's waitlist, or null when it is
+ * empty: the host's waitlist first, then – for an event – our own
+ * (standing.ts).
+ */
 export async function nextOnWaitlist(payload: Payload, link: ShareLinkDoc): Promise<SubmissionDoc | null> {
   const found = await standingOf(payload, link);
-  const first = found?.waitlist[0];
-  return (first && found.docs.find((s) => s.id === first.id)) || null;
+  if (!found) return null;
+  const first = found.waitlist[0];
+  return (
+    (first && found.docs.find((s) => s.id === first.id)) ?? ourWaitlist(found.docs, found.scope.evening.option)[0] ?? null
+  );
 }
 
 /** Every CV on the link's list at once (the page's "Download CVs"), numbered as on the page – not of those who gave the evening up. */
@@ -400,7 +411,12 @@ export async function registrationInScope(
   return withdrawn.has(doc.id) ? null : { scope, doc };
 }
 
-/** Record (or with null, take back) the host's decision on one registration. */
+/**
+ * Record (or with null, take back) the host's decision on one registration.
+ * Moving up from an event's waitlist also makes them Accepted in Event
+ * applications, so a later mailing to the accepted or the waitlist sorts them
+ * right.
+ */
 export async function decide(
   payload: Payload,
   link: ShareLinkDoc,
@@ -414,10 +430,11 @@ export async function decide(
   const next: HostDecisions = { ...(found.doc.hostDecisions ?? {}) };
   if (decision) next[found.scope.evening.option] = { decision, by, at: new Date().toISOString() };
   else delete next[found.scope.evening.option];
+  const accepted = by === WAITLIST_BY && decision === 'admitted' && eventIdOf(found.scope.evening.option) != null;
   await payload.update({
     collection: 'form-submissions',
     id,
-    data: { hostDecisions: next },
+    data: { hostDecisions: next, ...(accepted ? { reviewStatus: 'accepted' as const } : {}) },
     overrideAccess: true,
     req,
   });

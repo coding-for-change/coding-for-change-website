@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanConfig, emptyConfig, emptyGroup, problemsOf } from './model';
+import { manageLinkOf, renderMail } from './render';
 import { resolveMailing, type Candidate } from './resolve';
 
 const person = (submission: number, email: string, status: string, lang: 'en' | 'de' = 'en'): Candidate => ({
@@ -52,5 +53,22 @@ describe('mailing source "events"', () => {
     const blocked = resolveMailing('events', config, [person(5, 'd@example.org', 'unreviewed')], new Map());
     expect(blocked.unassigned).toHaveLength(1);
     expect(blocked.problems.some((p) => p.includes('1 person fit no group'))).toBe(true);
+  });
+
+  it('fills {{manageLink}} with the /events/manage link to cancel', () => {
+    const site = { siteOrigin: 'https://codingforchange.com', contactEmail: 'info@codingforchange.com' };
+    expect(manageLinkOf('events', site.siteOrigin, 'tok')).toBe('https://codingforchange.com/events/manage?token=tok');
+    expect(manageLinkOf('techtour', site.siteOrigin, 'tok')).toBe('https://codingforchange.com/techtour/manage?token=tok');
+
+    const mail = { subject: 'You are in', message: 'Hi {{firstName}}, cannot come? {{manageLink}}', ctaLabel: 'Cancel my spot' };
+    const group = { ...emptyGroup('Accepted'), filter: { status: ['accepted'] }, mail: { en: mail, de: mail }, ctaUrl: '{{manageLink}}' };
+    const config = { ...emptyConfig(), form: 5, groups: [group] };
+    expect(problemsOf('events', config, { [group.id]: ['en'] })).toEqual([]);
+
+    const link = manageLinkOf('events', site.siteOrigin, 'tok');
+    const out = renderMail('events', group, { firstName: 'Ana', lang: 'en', manageLink: link }, site);
+    expect(out?.text).toContain('cannot come? https://codingforchange.com/events/manage?token=tok');
+    expect(out?.html).toContain('href="https://codingforchange.com/events/manage?token=tok"');
+    expect(out?.text).not.toContain('{{manageLink}}');
   });
 });

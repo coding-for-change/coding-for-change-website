@@ -1,25 +1,28 @@
 import type { Payload } from 'payload';
+import { eventManageUrl } from '../manage/eventCancel';
 import { manageUrl } from '../manage/link';
 import { tokensFor } from '../manage/store';
 import { sendResendBatch } from '../resendBatch';
-import { eveningOf } from './evening';
+import { eveningOf, eventIdOf } from './evening';
 import { buildMoveUpEmail } from './moveUpEmail';
 import {
   WAITLIST_BY,
   decide,
   eveningSettings,
   nextOnWaitlist,
-  type HostDecisions,
   type SubmissionDoc,
 } from './registrations';
+import { decisionOn } from './standing';
 import { recordMove } from './store';
 
 /**
  * Moving up from an evening's waitlist on its own: when an admitted person
- * gives the evening up through their own link (endpoints/manage.ts), the
- * first person on its waitlist (lib/share/registrations.ts) is admitted at
- * once – `by: 'waitlist'` – and gets a mail with their own link, so they can
- * give the spot up in turn and the next one moves up.
+ * gives the evening up through their own link (endpoints/manage.ts, for an
+ * event endpoints/eventManage.ts), the first person on its waitlist
+ * (lib/share/registrations.ts) is admitted at once – `by: 'waitlist'` – and
+ * gets a mail with their own link, so they can give the spot up in turn and
+ * the next one moves up. For an event, who is in and who waits can also be our
+ * own decision in Event applications (standing.ts).
  *
  * Only while one of the evening's share links says so ("Move up from the
  * waitlist until", collections/ShareLinks.ts): we turn it on once the first
@@ -51,17 +54,17 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * After a withdrawal through the link: for every evening the person had been
- * admitted to (`before`, their decisions as they were), let the next one move
- * up. Never throws – the withdrawal stands either way.
+ * admitted to (`doc`, their registration as it was), let the next one move up.
+ * Never throws – the withdrawal stands either way.
  */
 export async function afterWithdrawal(
   payload: Payload,
-  id: number,
+  doc: Pick<SubmissionDoc, 'id' | 'hostDecisions' | 'reviewStatus'>,
   options: string[],
-  before: HostDecisions | null | undefined,
 ): Promise<void> {
+  const { id } = doc;
   for (const option of options) {
-    if (before?.[option]?.decision !== 'admitted') continue;
+    if (decisionOn(doc, option) !== 'admitted') continue;
     try {
       const next = await inTurn(() => moveUp(payload, option, id));
       if (!next) continue;
@@ -109,7 +112,9 @@ async function tellMovedUp(
     ]);
     const token = tokens.get(doc.id);
     if (!evening || !token) return { status: 'failed', error: 'evening or link not found' };
+    const isEvent = eventIdOf(option) != null;
     const mail = buildMoveUpEmail({
+      kind: isEvent ? 'event' : 'techtour',
       lang,
       firstName: answers.get('firstname') ?? '',
       evening: {
@@ -121,7 +126,7 @@ async function tellMovedUp(
         title: evening.title,
         hasTodos: evening.todos.length > 0,
       },
-      manageLink: manageUrl(SITE_ORIGIN(), token),
+      manageLink: (isEvent ? eventManageUrl : manageUrl)(SITE_ORIGIN(), token),
       siteOrigin: SITE_ORIGIN(),
       contactEmail: CONTACT(),
     });

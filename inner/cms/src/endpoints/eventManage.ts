@@ -1,8 +1,11 @@
 import type { Endpoint, Payload, PayloadRequest } from 'payload';
 import { cancellable, isLate, lateFrom } from '../lib/manage/eventCancel';
+import { hadEventMail } from '../lib/mailing/store';
 import { registrationOfToken, withdraw, withdrawalsOf } from '../lib/manage/store';
 import { eveningOf, eventOfForm, eventOption, type EventDoc } from '../lib/share/evening';
+import { afterWithdrawal } from '../lib/share/moveUp';
 import type { HostDecisions } from '../lib/share/registrations';
+import { decisionOn } from '../lib/share/standing';
 
 /**
  * The personal link of an event registration (/events/manage?token=… on the
@@ -21,10 +24,13 @@ import type { HostDecisions } from '../lib/share/registrations';
  * anything; any other token answers 404. Where it stands is the host's
  * decision on the share page (`hostDecisions` under `event:<id>`): admitted,
  * on the waitlist, or nothing yet – a declined one reads as nothing yet, that
- * news comes from us by mail. Cancelling is a withdrawal under `event:<id>`
- * (lib/manage/store.ts), possible until the event starts and never undone
- * here; the registration itself is only read. Nobody moves up from the
- * waitlist by themselves – that is the TechTour's (lib/share/moveUp.ts).
+ * news comes from us by mail. Where the host decided nothing, our own decision
+ * in Event applications counts (lib/share/standing.ts) – once the person has
+ * had a mail from an event mailing, so the page never gets ahead of it.
+ * Cancelling is a withdrawal under `event:<id>` (lib/manage/store.ts),
+ * possible until the event starts and never undone here; the registration
+ * itself is only read. When someone who was in cancels, the first on the
+ * waitlist moves up, while the event's share link says so (lib/share/moveUp.ts).
  * Everything answers `no-store` and `noindex`.
  */
 
@@ -74,6 +80,7 @@ type SubmissionDoc = {
   createdAt?: string | null;
   submissionData?: { field: string; value: unknown }[] | null;
   hostDecisions?: HostDecisions | null;
+  reviewStatus?: string | null;
 };
 
 type Found = { doc: SubmissionDoc; formId: number; event: EventDoc; option: string };
@@ -103,7 +110,8 @@ async function viewOf(payload: Payload, found: Found, locale: 'en' | 'de'): Prom
     withdrawalsOf(payload, [doc.id]),
   ]);
   const start = evening?.date ?? startOf(event);
-  const decided = doc.hostDecisions?.[option]?.decision;
+  const decided =
+    doc.hostDecisions?.[option]?.decision ?? ((await hadEventMail(payload, doc.id)) ? decisionOn(doc, option) : null);
   return {
     firstName: answers.get('firstName') ?? '',
     registeredAt: doc.createdAt ?? null,
@@ -156,6 +164,8 @@ const cancel: Endpoint = {
       req.payload.logger.info(
         `[manage] registration ${found.doc.id} cancelled ${found.option}${isLate(start) ? ' at short notice' : ''}`,
       );
+      // As decided before the cancellation: their spot is free now.
+      await afterWithdrawal(req.payload, found.doc, now);
     }
     return json(await viewOf(req.payload, found, locale));
   },

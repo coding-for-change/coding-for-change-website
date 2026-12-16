@@ -1,10 +1,12 @@
+import { eventManageUrl } from '../manage/eventCancel';
+import { manageUrl } from '../manage/link';
 import { buildWaitlistEmail } from '../waitlistEmailTemplate';
 import { mailFor, SOURCES, type MailingGroup, type MailLang, type SourceKey } from './model';
 
 /**
  * One person's mail from a mailing group: their language (or the other one
  * when theirs is not written), `{{firstName}}`, `{{link}}` and – for the
- * TechTour – `{{manageLink}}` filled in, in the branded template of
+ * TechTour and an event – `{{manageLink}}` filled in, in the branded template of
  * lib/waitlistEmailTemplate.ts. The admin preview renders with this too, so
  * what it shows is what is sent – and what is stored as sent
  * (lib/mailing/store.ts).
@@ -16,6 +18,15 @@ export type RenderedMail = { lang: MailLang; subject: string; html: string; text
 
 /** The mailing-wide extras: an image under the logo and the band colour behind it (lib/heroAccent.ts). */
 export type MailLook = { headerImageUrl?: string; heroAccent?: { hue: number; sat: number } | null };
+
+/**
+ * The person's own link that `{{manageLink}}` becomes: a TechTour
+ * registration's /techtour/manage, an event registration's /events/manage
+ * (where they cancel – the link of their confirmation mail, same token).
+ * Pure, so the admin preview shows the same address with the sample token.
+ */
+export const manageLinkOf = (source: SourceKey, siteOrigin: string, token: string): string =>
+  source === 'events' ? eventManageUrl(siteOrigin, token) : manageUrl(siteOrigin, token);
 
 const fill = (s: string, values: Record<string, string>) =>
   s.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, key: string) => (key in values ? values[key] : whole));

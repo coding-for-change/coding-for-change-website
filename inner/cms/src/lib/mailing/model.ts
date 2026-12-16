@@ -70,7 +70,7 @@ export type Placeholder = 'firstName' | 'link' | 'manageLink';
 export const PLACEHOLDER_HELP: Record<Placeholder, string> = {
   firstName: 'the person’s first name',
   link: 'the button link',
-  manageLink: 'their own /techtour/manage link (also works as the button link)',
+  manageLink: 'their own link – TechTour: /techtour/manage, an event: /events/manage to cancel (also works as the button link)',
 };
 
 const LANGUAGE_FILTER: ChoiceFilterDef = {
@@ -196,7 +196,8 @@ export const SOURCES: Record<SourceKey, SourceDef> = {
     label: 'Event registrations',
     noun: { one: 'person', many: 'people' },
     audience: 'events',
-    placeholders: ['firstName', 'link'],
+    // {{manageLink}}: their /events/manage link to cancel, the one from their confirmation mail.
+    placeholders: ['firstName', 'link', 'manageLink'],
     perEntry: false,
     unsubscribe: false,
     describe: (p) =>
@@ -476,7 +477,7 @@ export const PRESETS: Preset[] = [
   {
     key: 'blank-events',
     label: 'Event – blank',
-    description: 'To the people who registered for an event – pick the event in the mailing. Filter by the decision from Event applications; one mail per address.',
+    description: 'To the people who registered for an event – pick the event in the mailing. Filter by the decision from Event applications; one mail per address. {{manageLink}} is the person’s own link to cancel.',
     source: 'events',
     title: 'Event mailing',
     config: emptyConfig,

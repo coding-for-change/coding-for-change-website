@@ -14,7 +14,7 @@ import {
   useModal,
   ViewDescription,
 } from '@payloadcms/ui';
-import { manageUrl, SAMPLE_TOKEN } from '../../lib/manage/link';
+import { SAMPLE_TOKEN } from '../../lib/manage/link';
 import {
   describeFilter,
   emptyGroup,
@@ -32,7 +32,7 @@ import {
   type MailLang,
   type RangeFilter,
 } from '../../lib/mailing/model';
-import { renderMail, type MailSite } from '../../lib/mailing/render';
+import { manageLinkOf, renderMail, type MailSite } from '../../lib/mailing/render';
 import { countsOf, type PreviousMail, type Resolution, type ResolvedPerson } from '../../lib/mailing/resolve';
 import type { EventForm } from '../../lib/mailing/sources';
 import type { MailingRow, RecipientRow, SendRow } from '../../lib/mailing/store';
@@ -363,7 +363,7 @@ export function MailingEditor({ id, apiRoute, adminRoute, site }: Props) {
         source,
         shownGroup,
         // A sample person's own first name – empty, if it is – or "Alex" while nobody is in the group.
-        { firstName: sample ? sample.firstName : 'Alex', lang: previewLang, manageLink: manageUrl(site.siteOrigin, SAMPLE_TOKEN) },
+        { firstName: sample ? sample.firstName : 'Alex', lang: previewLang, manageLink: manageLinkOf(source, site.siteOrigin, SAMPLE_TOKEN) },
         site,
         {
           headerImageUrl: config.headerImageUrl || undefined,

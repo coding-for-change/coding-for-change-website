@@ -7,7 +7,8 @@ import { buildWaitlistEmail } from '../waitlistEmailTemplate';
  * page) – and if they cannot come after all, their own /techtour/manage link to give it up – so
  * the next person moves up in turn. No deadline on purpose: the sooner, the
  * better. In the registration's language, in the frame of the mailing tool's
- * mails (lib/waitlistEmailTemplate.ts).
+ * mails (lib/waitlistEmailTemplate.ts). For an event with its own registration
+ * form the wording names the event, and the link is /events/manage.
  */
 
 export type MoveUpEvening = {
@@ -48,12 +49,29 @@ const COPY = {
   },
 } as const;
 
+/** What an event's mail says differently. */
+const EVENT_COPY = {
+  en: {
+    subject: (name: string, day: string) => `You're in: ${name}${day ? ` on ${day}` : ''}`,
+    news: (name: string) =>
+      `Good news: a spot has opened up at “${name}” – and as you were next on the waitlist, it's yours.`,
+    cta: 'Manage your registration',
+  },
+  de: {
+    subject: (name: string, day: string) => `Du bist dabei: ${name}${day ? ` am ${day}` : ''}`,
+    news: (name: string) =>
+      `gute Nachrichten: Bei „${name}“ ist ein Platz frei geworden – und weil du auf der Warteliste als Nächste:r dran warst, gehört er jetzt dir.`,
+    cta: 'Anmeldung verwalten',
+  },
+} as const;
+
 const known = (s: string | null | undefined) => {
   const v = (s ?? '').trim();
   return v && !/^(tbd|tba)$/i.test(v) ? v : '';
 };
 
 export function buildMoveUpEmail(input: {
+  kind: 'techtour' | 'event';
   lang: 'en' | 'de';
   firstName: string;
   evening: MoveUpEvening;
@@ -62,7 +80,8 @@ export function buildMoveUpEmail(input: {
   contactEmail: string;
 }): { subject: string; html: string; text: string } {
   const { lang, evening } = input;
-  const c = COPY[lang];
+  const isEvent = input.kind === 'event';
+  const c = isEvent ? { ...COPY[lang], ...EVENT_COPY[lang] } : COPY[lang];
   const day = evening.date
     ? evening.date.toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', {
         weekday: 'short',
@@ -82,7 +101,7 @@ export function buildMoveUpEmail(input: {
     contactEmail: input.contactEmail,
     siteOrigin: input.siteOrigin,
     lang,
-    audience: 'techtour',
+    audience: isEvent ? 'events' : 'techtour',
     ctaLabel: c.cta,
     ctaUrl: input.manageLink,
   });
