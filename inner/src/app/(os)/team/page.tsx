@@ -6,7 +6,7 @@ import type { CmsTeamMember } from '@/api/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Team — Coding for Change',
+    title: 'Team | Coding for Change',
     description: 'Meet the students behind Coding for Change.',
 };
 

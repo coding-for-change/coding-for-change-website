@@ -6,7 +6,7 @@ import type { CmsLegal } from '@/api/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Privacy Policy — Coding for Change',
+    title: 'Privacy Policy | Coding for Change',
 };
 
 export default async function PrivacyPage() {

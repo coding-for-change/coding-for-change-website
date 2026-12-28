@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
  * stays off it (lib/privatePages.ts).
  */
 export const metadata: Metadata = {
-    title: 'Onboarding – Coding for Change',
+    title: 'Onboarding | Coding for Change',
     robots: { index: false, follow: false },
     referrer: 'no-referrer',
 };

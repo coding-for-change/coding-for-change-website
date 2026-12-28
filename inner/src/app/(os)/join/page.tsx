@@ -6,7 +6,7 @@ import type { CmsFaqItem, CmsMembership, CmsProject, CmsSponsor, CmsTeamMember, 
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Join – Coding for Change',
+    title: 'Join | Coding for Change',
     description:
         'Build software for non-profits, meet Munich’s tech companies and apply for the next round of Coding for Change.',
 };

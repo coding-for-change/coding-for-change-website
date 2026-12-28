@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
  * there to be read before ticking, not to be found.
  */
 export const metadata: Metadata = {
-    title: 'Confidentiality agreement – McKinsey QuantumBlack – Munich Tech Tour – Coding for Change',
+    title: 'Confidentiality agreement | McKinsey QuantumBlack | Munich Tech Tour | Coding for Change',
     robots: { index: false, follow: false },
 };
 

@@ -6,7 +6,7 @@ import type { CmsFaqItem, CmsHomepage } from '@/api/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Q&A — Coding for Change',
+    title: 'Q&A | Coding for Change',
     description:
         'Answers for non-profits and for students: what a project costs, how long it takes, who maintains it, and how to join.',
 };

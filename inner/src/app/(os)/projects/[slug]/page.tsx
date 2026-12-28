@@ -12,9 +12,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const { slug } = await params;
     const locale = await getServerLocale();
     const project = await fetchProjectBySlug(slug, locale);
-    if (!project) return { title: 'Project not found — Coding for Change' };
+    if (!project) return { title: 'Project not found | Coding for Change' };
     return {
-        title: `${project.title} — Coding for Change`,
+        title: `${project.title} | Coding for Change`,
         description: project.impact || project.description,
         openGraph: {
             type: 'article',

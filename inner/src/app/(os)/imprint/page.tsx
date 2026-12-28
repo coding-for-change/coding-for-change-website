@@ -6,7 +6,7 @@ import type { CmsLegal } from '@/api/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Imprint — Coding for Change',
+    title: 'Imprint | Coding for Change',
 };
 
 export default async function ImprintPage() {

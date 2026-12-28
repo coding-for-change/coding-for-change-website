@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     const locale = await getServerLocale();
     const techTour = await fetchGlobal<CmsTechTour>('tech-tour', locale);
     return {
-        title: 'Apply — Munich TechTour — Coding for Change',
+        title: 'Apply | Munich TechTour | Coding for Change',
         description:
             'Register for the Munich TechTour: pick the evenings you want to join. Free, open to every student.',
         robots: techTourIndexable(techTour) ? undefined : { index: false, follow: true },

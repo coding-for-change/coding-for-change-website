@@ -54,22 +54,21 @@ const pixelify = Pixelify_Sans({
 
 export const metadata: Metadata = {
     metadataBase: new URL('https://codingforchange.com'),
-    title: 'Coding for Change — TUM Student Initiative for Social Tech (Munich, Club)',
+    title: 'Coding for Change | TUM Student Initiative for Social Tech (Munich, Club)',
     description:
         'Coding for Change is a TUM student initiative and Munich-based Club. We build software for NGOs, host hackathons, and bring students together for social good. Join us in Munich.',
     manifest: '/manifest.json',
     icons: {
         icon: [
-            { url: '/favicon.ico' },
-            { url: '/images/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-            { url: '/images/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+            { url: '/favicon.ico', sizes: '48x48' },
+            { url: '/icon.svg', type: 'image/svg+xml' },
         ],
         apple: '/images/apple-touch-icon.png',
     },
     openGraph: {
         type: 'website',
         url: 'https://codingforchange.com/',
-        title: 'Coding for Change — TUM Student Initiative',
+        title: 'Coding for Change | TUM Student Initiative',
         description:
             "Munich's leading social computer science initiative. Software for NGOs. TUM students welcome.",
         images: ['/images/android-chrome-512x512.png'],
@@ -78,7 +77,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary',
-        title: 'Coding for Change — TUM Student Initiative',
+        title: 'Coding for Change | TUM Student Initiative',
         description: "Munich's leading social computer science initiative.",
     },
 };
@@ -182,7 +181,7 @@ export default async function RootLayout({
             </head>
             <body>
                 <noscript>
-                    <h1>Coding for Change — Munich&apos;s Student Initiative for Social Tech</h1>
+                    <h1>Coding for Change | Munich&apos;s Student Initiative for Social Tech</h1>
                     <p>
                         Coding for Change is a student initiative from TUM and LMU based in
                         Munich. We build software for NGOs, host hackathons, and bring students

@@ -6,7 +6,7 @@ import type { CmsProject } from '@/api/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Projects — Coding for Change',
+    title: 'Projects | Coding for Change',
     description:
         'Real, production software built by student teams for Munich non-profits. Explore our case studies.',
 };

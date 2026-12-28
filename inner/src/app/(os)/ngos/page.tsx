@@ -6,7 +6,7 @@ import type { CmsPartner, CmsHomepage, CmsFaqItem, CmsProject } from '@/api/type
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Partner with us — Coding for Change',
+    title: 'Partner with us | Coding for Change',
     description:
         'Non-profits: we design and ship the software you need — free, delivered by a dedicated student team in a single semester. Start a conversation.',
 };

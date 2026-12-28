@@ -48,7 +48,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 function page(nonce: string, title: string, body: string, status = 200): Response {
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>${esc(title)} – Coding for Change</title>
+<meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Coding for Change</title>
 <style nonce="${nonce}">
   body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 32px 16px; background: #f6f6f4; color: #1b1b1b; }
   main { max-width: 480px; margin: 0 auto; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 24px; }
