@@ -6,7 +6,7 @@ import type { CmsSponsor, CmsTeamMember, CmsProject, CmsTechTour } from '@/api/t
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Partners — Coding for Change',
+    title: 'Partners | Coding for Change',
     description:
         'For companies: meet students from TUM, LMU and HM who build software for non-profits – at company events, community events and hackathons.',
 };

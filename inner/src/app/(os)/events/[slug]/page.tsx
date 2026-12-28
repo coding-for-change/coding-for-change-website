@@ -13,11 +13,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const { slug } = await params;
     const locale = await getServerLocale();
     const event = await fetchEventBySlug(slug, locale);
-    if (!event) return { title: 'Event not found – Coding for Change' };
+    if (!event) return { title: 'Event not found | Coding for Change' };
     const description = event.summary || event.description;
     const image = mediaOf(event.image);
     return {
-        title: `${event.title} – Coding for Change`,
+        title: `${event.title} | Coding for Change`,
         description,
         openGraph: {
             title: event.title,

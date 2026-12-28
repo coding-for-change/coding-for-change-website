@@ -6,7 +6,7 @@ import type { CmsForm, CmsMembership, CmsTechTour } from '@/api/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Apply – Join Coding for Change',
+    title: 'Apply | Join Coding for Change',
     description:
         'Apply to Coding for Change: a few lines on your motivation and your CV. Build software for non-profits with a student team.',
 };

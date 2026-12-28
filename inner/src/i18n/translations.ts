@@ -719,10 +719,10 @@ const en: Translations = {
         photosRegion: 'Photos from past events', prevPhotos: 'Previous photos', nextPhotos: 'Next photos',
         allPast: 'All past events →', tookPlace: 'Took place on {date}.',
         formUnavailable: 'The form could not be loaded. Please try again later or write to info@codingforchange.com.',
-        metaTitle: 'Events – Coding for Change',
+        metaTitle: 'Events | Coding for Change',
         metaDescription: 'Company evenings, talks, hackathons and community nights in Munich – some open to all students, some to members.',
         manage: {
-            metaTitle: 'Your registration – Coding for Change',
+            metaTitle: 'Your registration | Coding for Change',
             back: '← Event page',
             kicker: 'Your registration',
             sent: 'sent {date}',
@@ -785,7 +785,7 @@ const en: Translations = {
         ngoText:
             'You’re an NGO with a problem worth solving? Tell us about it — we start with a relaxed 30-minute call, free and non-binding.',
         ngoCta: 'Partner with us',
-        metaTitle: 'Join Coding for Change — applications open for Winter 2026/27',
+        metaTitle: 'Join Coding for Change | Applications open for Winter 2026/27',
         metaDescription:
             'Build software for a non-profit with a student team in Munich. Applications for the Winter 2026/27 round are open until 30 Oct 2026 — about five hours a week, any degree.',
     },
@@ -1501,10 +1501,10 @@ const de: Translations = {
         photosRegion: 'Fotos von vergangenen Events', prevPhotos: 'Vorherige Fotos', nextPhotos: 'Nächste Fotos',
         allPast: 'Alle vergangenen Events →', tookPlace: 'Hat am {date} stattgefunden.',
         formUnavailable: 'Das Formular konnte nicht geladen werden. Versuch es später noch einmal oder schreib an info@codingforchange.com.',
-        metaTitle: 'Events – Coding for Change',
+        metaTitle: 'Events | Coding for Change',
         metaDescription: 'Firmenabende, Talks, Hackathons und Community-Abende in München – manche offen für alle Studierenden, manche für Mitglieder.',
         manage: {
-            metaTitle: 'Deine Anmeldung – Coding for Change',
+            metaTitle: 'Deine Anmeldung | Coding for Change',
             back: '← Zur Eventseite',
             kicker: 'Deine Anmeldung',
             sent: 'gesendet am {date}',
@@ -1567,7 +1567,7 @@ const de: Translations = {
         ngoText:
             'Sie sind eine NGO mit einem Problem, das es zu lösen lohnt? Erzählen Sie uns davon – wir starten mit einem lockeren 30-Minuten-Gespräch, kostenlos und unverbindlich.',
         ngoCta: 'Partner werden',
-        metaTitle: 'Mitmachen bei Coding for Change – Bewerbungen für Winter 2026/27 offen',
+        metaTitle: 'Mitmachen bei Coding for Change | Bewerbungen für Winter 2026/27 offen',
         metaDescription:
             'Entwickle Software für eine NGO – im Studierenden-Team in München. Bewerbungen für die Runde Winter 2026/27 sind bis 30. Oktober 2026 offen: etwa fünf Stunden pro Woche, jeder Studiengang.',
     },

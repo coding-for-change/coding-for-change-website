@@ -773,7 +773,7 @@ const wrap = (input: PageInput, title: string, inner: string, bodyAttrs: string)
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
-<title>${esc(title)} – Coding for Change</title>
+<title>${esc(title)} | Coding for Change</title>
 <style nonce="${input.nonce}">${STYLE}</style>
 </head>
 <body ${bodyAttrs}>

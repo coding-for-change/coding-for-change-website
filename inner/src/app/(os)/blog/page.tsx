@@ -7,7 +7,7 @@ import type { CmsBlogPost } from '@/api/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-    title: 'Blog — Coding for Change',
+    title: 'Blog | Coding for Change',
     description: 'News and stories from Coding for Change.',
 };
 

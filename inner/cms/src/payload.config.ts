@@ -384,7 +384,7 @@ export default buildConfig({
   admin: {
     user: 'users',
     meta: {
-      titleSuffix: '— Coding for Change CMS',
+      titleSuffix: '| Coding for Change CMS',
     },
     // Custom component paths ('/components/…') resolve against src/, not cwd.
     importMap: {

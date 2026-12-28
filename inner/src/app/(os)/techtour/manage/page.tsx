@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
  * page too (middleware.ts, GoogleTag.tsx).
  */
 export const metadata: Metadata = {
-    title: 'Your status – Munich Tech Tour – Coding for Change',
+    title: 'Your status | Munich Tech Tour | Coding for Change',
     robots: { index: false, follow: false },
     referrer: 'no-referrer',
 };
