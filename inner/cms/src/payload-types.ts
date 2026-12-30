@@ -1164,7 +1164,7 @@ export interface Team {
   createdAt: string;
 }
 /**
- * Team sections for the Team page (e.g. Engineering, Design). Assign people to a team under each person in "Team Members".
+ * Rows of the Team page: departments and project teams. Assign people to a team under each person in "Team Members".
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "team-groups".
@@ -1173,11 +1173,15 @@ export interface TeamGroup {
   id: number;
   name: string;
   /**
-   * Optional logo/image shown beside the team heading.
+   * Project teams (one per NGO partner, named after it) show under "Project teams", below the departments. The project lead shows first if their role starts with "Project lead" / "Projektleitung".
+   */
+  kind: 'department' | 'project';
+  /**
+   * Optional logo shown above the team name (e.g. the NGO partner’s logo).
    */
   logo?: (number | null) | Media;
   /**
-   * Lower shows first (e.g. 10, 20, 30 …).
+   * Lower shows first (e.g. 10, 20, 30 …), within departments and within project teams.
    */
   order: number;
   updatedAt: string;
@@ -2350,6 +2354,7 @@ export interface TeamSelect<T extends boolean = true> {
  */
 export interface TeamGroupsSelect<T extends boolean = true> {
   name?: T;
+  kind?: T;
   logo?: T;
   order?: T;
   updatedAt?: T;

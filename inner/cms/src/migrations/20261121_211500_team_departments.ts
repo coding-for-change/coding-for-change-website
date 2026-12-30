@@ -1,4 +1,4 @@
-import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres';
+import { sql, type MigrateDownArgs, type MigrateUpArgs } from '@payloadcms/db-postgres';
 
 /**
  * Data, no schema: the departments of the redesigned /team page (team-groups)
@@ -10,8 +10,16 @@ import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres';
  * dev DB, a restored backup) whoever is not that person is skipped instead of
  * getting someone else's topic. A department that already exists under the
  * same English name is reused, and anyone who already has memberships keeps
- * them. A person that cannot be saved is logged and skipped: a data problem
- * must not stop the CMS from booting (migrations run before `pnpm start`).
+ * them.
+ *
+ * Plain SQL against the tables as they are at this point of the chain, not the
+ * Local API: the Local API writes with today's config, so once a later
+ * migration adds a column (team-groups `kind`, 20261213_141341) it would try to
+ * write that column here, before it exists, and a fresh database could no
+ * longer be migrated. Only Niklas's publishing goes through the Local API,
+ * because the Team hooks make his photo public with it – and only when he is on
+ * this database, which a fresh one never is. (Already applied in production on
+ * 2026-11-21; rewriting it changes nothing there.)
  */
 
 const DEPARTMENTS = [
@@ -46,109 +54,101 @@ const PEOPLE: [number, string, Key, string, string][] = [
 
 const NIKLAS = 38;
 
+type Db = MigrateUpArgs['db'];
+
 const log = (payload: MigrateUpArgs['payload'], msg: string) => payload.logger.info(`[team departments] ${msg}`);
 
-/** The profile with this id, if it belongs to the person with this first name. */
-async function person({ payload, req }: MigrateUpArgs, id: number, first: string) {
-  const doc = await payload.findByID({ collection: 'team', id, depth: 0, locale: 'en', disableErrors: true, req });
-  return doc && doc.name.trim().split(/\s+/)[0] === first ? doc : null;
+async function rows<T>(db: Db, query: ReturnType<typeof sql>): Promise<T[]> {
+  return ((await db.execute(query)) as unknown as { rows: T[] }).rows;
 }
 
-export async function up(args: MigrateUpArgs): Promise<void> {
-  const { payload, req } = args;
+/** The profile with this id, if it belongs to the person with this first name. */
+async function person(db: Db, id: number, first: string) {
+  const [doc] = await rows<{ id: number; published: boolean | null; memberships: number }>(
+    db,
+    sql`SELECT t.id, t.published,
+          (SELECT count(*)::int FROM team_team_memberships m WHERE m._parent_id = t.id) AS memberships
+        FROM team t
+        WHERE t.id = ${id} AND split_part(btrim(t.name), ' ', 1) = ${first}`,
+  );
+  return doc ?? null;
+}
 
+/** The department with this English name. */
+async function departmentId(db: Db, en: string): Promise<number | null> {
+  const [row] = await rows<{ id: number }>(
+    db,
+    sql`SELECT _parent_id AS id FROM team_groups_locales WHERE _locale = 'en' AND name = ${en} ORDER BY _parent_id LIMIT 1`,
+  );
+  return row?.id ?? null;
+}
+
+/** A new array row id, in the 24-hex form Payload gives its own. */
+const rowId = () => sql`substr(md5(random()::text || clock_timestamp()::text), 1, 24)`;
+
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   const ids = {} as Record<Key, number>;
   for (const d of DEPARTMENTS) {
-    const found = await payload.find({
-      collection: 'team-groups',
-      where: { name: { equals: d.en } },
-      locale: 'en',
-      limit: 1,
-      depth: 0,
-      req,
-    });
-    if (found.docs[0]) {
-      ids[d.key] = found.docs[0].id;
+    const found = await departmentId(db, d.en);
+    if (found !== null) {
+      ids[d.key] = found;
       continue;
     }
-    const created = await payload.create({
-      collection: 'team-groups',
-      data: { name: d.en, order: d.order },
-      locale: 'en',
-      depth: 0,
-      req,
-    });
-    await payload.update({ collection: 'team-groups', id: created.id, data: { name: d.de }, locale: 'de', depth: 0, req });
+    const [created] = await rows<{ id: number }>(
+      db,
+      sql`INSERT INTO team_groups ("order") VALUES (${d.order}) RETURNING id`,
+    );
+    await db.execute(sql`
+      INSERT INTO team_groups_locales (name, _locale, _parent_id)
+      VALUES (${d.en}, 'en', ${created.id}), (${d.de}, 'de', ${created.id})`);
     ids[d.key] = created.id;
   }
 
   let assigned = 0;
   for (const [id, first, key, en, de] of PEOPLE) {
-    const doc = await person(args, id, first);
+    const doc = await person(db, id, first);
     if (!doc) {
       log(payload, `skipped ${first} (#${id}): not on this database`);
       continue;
     }
-    if ((doc.teamMemberships ?? []).length > 0) {
+    if (doc.memberships > 0) {
       log(payload, `skipped ${first} (#${id}): already in a department`);
       continue;
     }
-    try {
-      // The array is shared by both languages, the topic is not: English
-      // first (the row gets its id), then German on the same row.
-      const saved = await payload.update({
-        collection: 'team',
-        id,
-        data: { teamMemberships: [{ team: ids[key], role: en }] },
-        locale: 'en',
-        depth: 0,
-        req,
-      });
-      const row = saved.teamMemberships?.[0]?.id;
-      await payload.update({
-        collection: 'team',
-        id,
-        data: { teamMemberships: [{ id: row, team: ids[key], role: de }] },
-        locale: 'de',
-        depth: 0,
-        req,
-      });
-      assigned += 1;
-    } catch (err) {
-      payload.logger.warn(`[team departments] could not assign ${first} (#${id}): ${(err as Error).message}`);
-    }
+    const [row] = await rows<{ id: string }>(
+      db,
+      sql`INSERT INTO team_team_memberships (_order, _parent_id, id, team_id)
+          VALUES (1, ${id}, ${rowId()}, ${ids[key]}) RETURNING id`,
+    );
+    await db.execute(sql`
+      INSERT INTO team_team_memberships_locales (role, _locale, _parent_id)
+      VALUES (${en}, 'en', ${row.id}), (${de}, 'de', ${row.id})`);
+    assigned += 1;
   }
   log(payload, `${DEPARTMENTS.length} departments, ${assigned} of ${PEOPLE.length} people assigned`);
 
-  const niklas = await person(args, NIKLAS, 'Niklas');
+  const niklas = await person(db, NIKLAS, 'Niklas');
   if (niklas && niklas.published === false) {
     await payload.update({ collection: 'team', id: NIKLAS, data: { published: true }, depth: 0, req });
     log(payload, 'published Niklas');
   }
 }
 
-export async function down(args: MigrateDownArgs): Promise<void> {
-  const { payload, req } = args;
-  const found = await payload.find({
-    collection: 'team-groups',
-    where: { name: { in: DEPARTMENTS.map((d) => d.en) } },
-    locale: 'en',
-    limit: DEPARTMENTS.length,
-    depth: 0,
-    req,
-  });
-  const ours = new Set(found.docs.map((g) => g.id));
-
-  for (const [id, first] of PEOPLE) {
-    const doc = await person(args, id, first);
-    const memberships = doc?.teamMemberships ?? [];
-    const kept = memberships.filter((m) => !ours.has(typeof m.team === 'object' ? m.team.id : m.team));
-    if (doc && kept.length !== memberships.length) {
-      await payload.update({ collection: 'team', id, data: { teamMemberships: kept }, locale: 'en', depth: 0, req });
-    }
+export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  const ours = (await Promise.all(DEPARTMENTS.map((d) => departmentId(db, d.en)))).filter(
+    (id): id is number => id !== null,
+  );
+  if (ours.length > 0) {
+    const list = sql.join(
+      ours.map((id) => sql`${id}`),
+      sql`, `,
+    );
+    // Memberships first: their team_id is NOT NULL, so deleting a department
+    // that still has members would fail on the ON DELETE SET NULL.
+    await db.execute(sql`DELETE FROM team_team_memberships WHERE team_id IN (${list})`);
+    await db.execute(sql`DELETE FROM team_groups WHERE id IN (${list})`);
   }
-  for (const groupId of ours) await payload.delete({ collection: 'team-groups', id: groupId, req });
 
-  const niklas = await person(args, NIKLAS, 'Niklas');
+  const niklas = await person(db, NIKLAS, 'Niklas');
   if (niklas?.published) await payload.update({ collection: 'team', id: NIKLAS, data: { published: false }, depth: 0, req });
 }

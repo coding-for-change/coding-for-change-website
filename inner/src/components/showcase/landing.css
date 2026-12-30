@@ -4306,6 +4306,45 @@ html[data-nav='dark'] .lp-nav .enter3d-btn {
     color: var(--ink);
     text-wrap: balance;
 }
+/* The name cell; block, so a logo stacks above the name instead of beside
+   it (global `div { display: flex }`). */
+.lp-dept__head {
+    display: block;
+    min-width: 0;
+}
+/* A project team's NGO logo, above its name – at one height, so a wide
+   wordmark and a round mark read at the same weight. */
+.lp-dept__logo {
+    display: block;
+    width: auto;
+    max-width: 140px;
+    height: 28px;
+    margin-bottom: 10px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+/* "Project teams": the second part of the page, below the departments.
+   `display: block` against the global `div { display: flex }`, which would
+   set the line beside the heading. */
+.lp-team__part {
+    display: block;
+    padding: 64px 0 20px;
+}
+.lp-team__part-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+}
+.lp-team__part-intro {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+}
 
 /* The cards: photo, topic, person, logos – six across, so a department is
    one row. Subgrid lines the four up across the row. */
@@ -4572,6 +4611,12 @@ html[data-nav='dark'] .lp-nav .enter3d-btn {
 @media (max-width: 640px) {
     .lp-dept {
         padding-top: 20px;
+    }
+    .lp-team__part {
+        padding: 48px 0 16px;
+    }
+    .lp-team__part-title {
+        font-size: 24px;
     }
     .lp-roles--wide {
         grid-template-columns: repeat(3, minmax(0, 1fr));
